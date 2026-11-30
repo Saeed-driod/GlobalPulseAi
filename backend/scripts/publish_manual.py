@@ -773,6 +773,78 @@ No. Watch out for resellers bundling it above retail price.
 - GamesRadar PS5 deals live (Nov 29, 2026): https://www.gamesradar.com/live/news/the-best-cyber-monday-ps5-deals-live-2026
 - TechRadar Switch deals live (Nov 29, 2026): https://www.techradar.com/live/news/nintendo-switch-cyber-monday-2026-nov-29""",
     },
+    {
+        "slug": "gta-6-album-first-game-soundtrack-billboard-200-no-1",
+        "title": "GTA 6 Soundtrack Makes History as First Game Album to Top Billboard 200",
+        "category": "Entertainment",
+        "meta_description": (
+            "GTA VI: The Album debuts at No. 1 on the Billboard 200 — the first video game soundtrack ever to top the chart. Here are the numbers behind the record."
+        ),
+        "summary": (
+            "• Grand Theft Auto VI: The Album debuted at No. 1 on the Billboard 200 dated December 5, earning 165,000 equivalent album units — the first video game soundtrack ever to top the chart.\n"
+            "• First-week totals included 85,000 album sales (with 57,000 vinyl copies across 11 variants) and 80.79 million on-demand official streams.\n"
+            "• Released November 20 by Atlantic Records and Rockstar Games, the album features unreleased tracks from Lana Del Rey, Dua Lipa, Future, Travis Scott, SZA and Morgan Wallen."
+        ),
+        "image_url": "https://theglobalpulseai.com/articles/gta6-album-billboard.png",
+        "content": """Grand Theft Auto VI: The Album has debuted at No. 1 on the Billboard 200, becoming the first video game soundtrack in history to top the chart — and the first to even reach the top 20. Billboard revealed the chart, dated December 5, on Sunday, November 29, based on data from Luminate for the week ending November 26.
+
+## How many copies did the GTA 6 soundtrack sell?
+
+The album earned 165,000 equivalent album units in the United States in its opening week. The breakdown, according to Billboard and Luminate:
+
+* 85,000 album sales
+* 78,000 streaming equivalent units — equal to 80.79 million on-demand official streams
+* 2,000 track equivalent units
+
+Of the 85,000 sales, 57,000 were vinyl copies sold across 11 variants — the largest vinyl sales week for a multi-artist soundtrack since Luminate began tracking sales electronically in 1991.
+
+The album also debuted at No. 1 on Billboard's Top Album Sales chart and Top Streaming Albums chart.
+
+## What records did GTA VI: The Album break?
+
+* First video game soundtrack to reach No. 1 on the Billboard 200. No game soundtrack had previously reached even the top 20.
+* Largest opening week by units, album sales and streams for any video game soundtrack on record.
+* Biggest week by units for a multi-artist soundtrack since A Star Is Born debuted with 231,000 units in October 2018.
+* First soundtrack of any kind to top the Billboard 200 in over a year, since KPop Demon Hunters in October 2025.
+
+## Who is on the GTA 6 soundtrack?
+
+The soundtrack features previously unreleased music from major artists including Lana Del Rey, Dua Lipa, Future, Travis Scott, SZA and Morgan Wallen. The album was released on November 20 by Atlantic Records and Rockstar Games. The standard edition contains 34 tracks. A deluxe edition followed on November 23 with 23 additional songs, and an exclusive iTunes version combined all 57 tracks with four more.
+
+## Chart context
+
+Olivia Rodrigo's former chart-topper You Seem Pretty Sad for a Girl So in Love held at No. 2 with 64,000 equivalent album units, up 4 percent. The [GTA 6](/news/cyber-monday-gaming-deals-2026-ps5-switch-2) album beat it by more than 100,000 units.
+
+## FAQs
+
+**Did the GTA 6 soundtrack go No. 1 on Billboard?**
+Yes. Grand Theft Auto VI: The Album debuted at No. 1 on the Billboard 200 dated December 5, 2026, with 165,000 equivalent album units.
+
+**Has a video game soundtrack ever topped the Billboard 200 before?**
+No. GTA VI: The Album is the first, and no game soundtrack had previously reached even the top 20.
+
+**How many streams does the GTA 6 album have?**
+The album logged 80.79 million on-demand official streams of its tracks in its first week, worth 78,000 streaming equivalent units.
+
+**When was GTA VI: The Album released?**
+November 20, 2026, alongside the [game's launch](/news/gta-6-physical-copy-uk-code-in-box-no-disc-your-rights), via Atlantic Records and Rockstar Games. A deluxe edition followed on November 23.
+
+**Who sings on the GTA 6 soundtrack?**
+The album features previously unreleased music from artists including Lana Del Rey, Dua Lipa, Future, Travis Scott, SZA and Morgan Wallen.
+
+## What we do not know
+
+- How long the album will hold No. 1 — next week's chart has not been released and streaming momentum is unpredictable.
+- Whether Rockstar or Atlantic will release additional soundtrack volumes; neither has announced any.
+- Exact international chart positions outside the US were not confirmed at the time of writing.
+- Full per-artist tracklist contributions (which songs belong to which artist on the 57-track versions) have not been fully detailed by the labels.
+
+## Sources
+
+- Billboard (Nov 29, 2026): https://www.billboard.com/music/chart-beat/gta-6-album-first-game-soundtrack-number-one-billboard-200-1236390682
+- Music Business Worldwide (Nov 30, 2026): https://www.musicbusinessworldwide.com/gta-vi-album-becomes-the-first-video-game-soundtrack-to-top-the-billboard-200-with-57000-vinyl-sales-in-week-one/
+- Arise News (Nov 30, 2026): https://www.arise.tv/gta-vi-the-album-becomes-first-video-game-soundtrack-to-top-billboard-200/""",
+    },
 ]
 
 
