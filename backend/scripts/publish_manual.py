@@ -699,6 +699,80 @@ For customers, the near-term impact is efficiency: faster AI inference at lower 
 - TechCrunch (Nov 23, 2026): https://techcrunch.com/2026/11/23/amazon-snaps-up-decarts-ai-optimization-tech-for-7-5b-as-it-prepares-to-sell-trainium-chips/
 - SiliconANGLE (Nov 23, 2026): https://siliconangle.com/2026/11/23/amazon-acquires-key-assets-of-ai-startup-decart-for-reported-7-5b/""",
     },
+    {
+        "slug": "cyber-monday-gaming-deals-2026-ps5-switch-2",
+        "title": "Cyber Monday Gaming Deals 2026: PS5, Switch 2, GTA 6 — What's Actually Worth Buying",
+        "category": "AI & Tech",
+        "meta_description": (
+            "Cyber Monday 2026 gaming deals: Switch 2 + Mario Kart World $499, PS5 refurbished from $499.99, DualSense $54, and why GTA 6 bundles above retail are a trap."
+        ),
+        "summary": (
+            "• The Nintendo Switch 2 + Mario Kart World bundle is $499 ($50 off) through December 5, while standalone Switch 2 consoles are $469 at Woot and a 512GB microSD Express card is $98.99.\n"
+            "• New PS5 Digital ($599) and PS5 Pro ($899.99) consoles remain at list price, though Sony's certified refurbished store offers savings from $499.99 alongside discounts on DualSense controllers and games.\n"
+            "• GTA 6 launched on November 19 with no Cyber Monday discount; Mashable and 9to5Toys warn against unofficial reseller bundles priced above retail."
+        ),
+        "image_url": "https://theglobalpulseai.com/articles/cyber-monday-gaming-2026.png",
+        "content": """Cyber Monday 2026 is here, and for gamers it lands at a strange moment: the PlayStation 5 is back in stock but stubbornly full-priced, the Nintendo Switch 2 has real discounts for the first time this season, and GTA 6 — the year's biggest game — is being bundled by resellers at inflated prices. Here is what is actually worth buying today, and what to skip.
+
+## Nintendo Switch 2: the best Cyber Monday deal
+
+The headline deal is the Nintendo Switch 2 + Mario Kart World bundle at $499, down from $549.99, available at Amazon, Walmart, Target, Best Buy and Nintendo. That $50 discount effectively reverses the console's recent price bump, and the deal runs through December 5 or while supplies last, according to Mashable. If you do not want the bundle, the standalone Switch 2 is $469 at Woot — $30 below its $499 list price.
+
+Accessory deals are also strong: a SanDisk 512GB microSD Express card is $98.99 (normally $129.99) — worth noting because older, cheaper microSD cards cannot run Switch 2 games — while Pokémon Legends: Z-A is down to $49.94 from $69.99.
+
+## Is the PS5 on sale for Cyber Monday 2026?
+
+Not really. The PS5 Digital Edition is in stock at $599 at major retailers, but at list price. The PS5 Pro sits at $899.99 with no discount either. The genuine saving is Sony's certified refurbished store: $499.99 for a refurbished Digital Edition, $549.99 for the Disc Edition and $849 for the PS5 Pro — each with a one-year warranty, making it a safe way to save roughly $50–$100.
+
+The real PlayStation discounts are on games and controllers:
+
+* DualSense controller: $54 (was $74.99), or $59 for the Chroma Teal color (was $79.99)
+* DualSense Edge pro controller: $169 (was $199.99)
+* Sony Inzone H9 wireless headset: $138 (was $329.99)
+* Elden Ring: $15
+* Marvel's Spider-Man 2: $29.99 at Best Buy
+* Ghost of Yōtei: $34.97
+* Astro Bot: $37
+* Marvel's Wolverine: $49.97
+
+## GTA 6 and Cyber Monday: what to know
+
+[GTA 6](/news/gta-6-physical-copy-uk-code-in-box-no-disc-your-rights) launched on November 19, and new AAA releases almost never get discounted in their launch window — so any "GTA 6 Cyber Monday deal" you see deserves suspicion. Mashable and 9to5Toys both warn that unofficial reseller bundles are listing GTA 6, and PS5 consoles, above retail price. If a bundle costs more than buying the items separately at a major retailer, it is not a deal.
+
+## What to avoid today
+
+* **Reseller bundles** priced above retail, especially GTA 6 and PS5 bundles on marketplace listings.
+* **Third-party marketplace sellers** on Amazon or Walmart — buy from the retailer itself.
+* **Old microSD cards** marketed for the Switch 2 — only microSD Express cards run Switch 2 games.
+* **Fake markdowns** — if the "regular price" is not a price the item actually sold for recently, the discount is theater.
+
+## FAQs
+
+**Is the PS5 on sale on Cyber Monday?**
+No — it is in stock at $599 list price. Sony's certified refurbished Digital Edition at $499.99 is the cheapest route.
+
+**What is the best gaming deal on Cyber Monday 2026?**
+The Switch 2 + Mario Kart World bundle at $499, since it includes a full-priced game.
+
+**How long do Cyber Monday gaming deals last?**
+The Mario Kart bundle runs through December 5; most other deals end tonight or when stock runs out.
+
+**Is GTA 6 discounted for Cyber Monday?**
+No. Watch out for resellers bundling it above retail price.
+
+## What we do not know
+
+- Prices and stock can change hourly; everything above was reported by CNN Underscored, Mashable and 9to5Toys as of November 29–30, 2026.
+- UK and EU pricing for these deals was not confirmed; UK shoppers should check local retailers directly, as Cyber Monday promotions vary by region.
+- Whether further console discounts will appear before December 5 is unknown — retailers have not announced any.
+
+## Sources
+
+- CNN Underscored (Nov 29, 2026): https://www.cnn.com/cnn-underscored/deals/nintendo-switch-cyber-monday-deals-2026-11-29
+- TheTechHacker, citing Mashable and 9to5Toys (Nov 29, 2026): https://thetechhacker.com/2026/11/29/cyber-monday-ps5-switch-2-deals-2026
+- GamesRadar PS5 deals live (Nov 29, 2026): https://www.gamesradar.com/live/news/the-best-cyber-monday-ps5-deals-live-2026
+- TechRadar Switch deals live (Nov 29, 2026): https://www.techradar.com/live/news/nintendo-switch-cyber-monday-2026-nov-29""",
+    },
 ]
 
 
