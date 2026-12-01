@@ -78,7 +78,7 @@ function buildCompleteMetaDescription(title: string, summary: string, content?: 
     .trim();
 
   // Find the first complete sentence
-  const sentenceMatch = clean.match(/^([^.!?]+[.!?])/);
+  const sentenceMatch = clean.match(/^((?:[^.!?]|\.(?=\s?\d))+[.!?])/);
   let firstFact = sentenceMatch ? sentenceMatch[1].trim() : clean;
 
   if (firstFact.length > 155) {
