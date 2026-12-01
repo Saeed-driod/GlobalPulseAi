@@ -845,6 +845,80 @@ The album features previously unreleased music from artists including Lana Del R
 - Music Business Worldwide (Nov 30, 2026): https://www.musicbusinessworldwide.com/gta-vi-album-becomes-the-first-video-game-soundtrack-to-top-the-billboard-200-with-57000-vinyl-sales-in-week-one/
 - Arise News (Nov 30, 2026): https://www.arise.tv/gta-vi-the-album-becomes-first-video-game-soundtrack-to-top-billboard-200/""",
     },
+    {
+        "slug": "claude-ship-anthropic-pull-request-review-approvals-explained",
+        "title": "Claude Ship: What It Is, Who Gets It and What It Costs",
+        "category": "AI & Tech",
+        "meta_description": (
+            "Anthropic launched Claude Ship in beta on 23 November 2026, letting Claude review pull requests, fix them and approve changes that team policy allows."
+        ),
+        "summary": (
+            "• Anthropic launched Claude Ship in beta on 23 November 2026, letting Claude review pull requests, fix them and approve changes that team policy allows.\n"
+            "• It is available for GitHub repositories on Claude Team and Enterprise plans, with usage billed by tokens, and some security setups are excluded.\n"
+            "• Gartner's analyst warns that AI models are unsuitable as the sole quality gate, and Anthropic advises starting in observation-only mode."
+        ),
+        "image_url": "https://theglobalpulseai.com/articles/claude-ship-explained.png",
+        "content": """Claude Ship is Anthropic's new beta service for software teams that want AI agents to help move code from a finished change to a merged pull request. It was announced on 23 November 2026. This guide explains what it does, who can use it, how it is billed and what the evidence says so far. Details come from the sources named below and may change as the beta develops.
+
+## What Claude Ship is
+
+According to InfoWorld, Claude Ship lets teams delegate code approval to AI agents within limits set by each repository's policies. It has three parts:
+
+| Part | Status | What it does |
+|---|---|---|
+| Code Review | Generally available | Checks a pull request and posts findings. Each repository can use Quick, Standard or Deep review levels. |
+| PR Steward | Beta | Works on failing checks, merge conflicts and review feedback. It is designed not to approve or merge. |
+| Claude Approvals | Beta | Applies an approval policy the team writes as a file in the repository, approving routine changes and sending sensitive ones to a human. |
+
+TestingCatalog adds that PR Steward comments after each push to describe what it changed and how to undo it. Developers can steer it with an @claude comment or stop it with @claude stop.
+
+## How developers use it
+
+Developers can run the /ship command in Claude Code once a change is ready. According to InfoWorld, Claude then opens the pull request and works toward merge readiness. TestingCatalog reports the command is rolling out in the Claude Code command line and the desktop app, and that it counts as regular Claude Code usage.
+
+Teams can also enable Claude Ship for a whole repository. Existing branch protection rules and permissions still decide whether a change can be merged.
+
+## Who can use it
+
+- **Plans:** Claude Team and Enterprise, according to Verdict and TestingCatalog.
+- **Code hosting:** GitHub repositories only, according to InfoWorld.
+- **Not available** to organisations that use Zero Data Retention, the HIPAA configuration or customer-managed encryption keys.
+
+## What it costs
+
+- Code Review and PR Steward are billed by tokens, and administrators can set spending limits, according to InfoWorld.
+- Claude Approvals has no fixed charge, but its natural-language classifiers use tokens. InfoWorld says reviews that feed approval policies are billed even in observation mode.
+- Verdict reports that eligible Enterprise organisations can claim at least $10,000 in Claude Ship credits by 15 January 2027, and must use them within 30 days of claiming.
+
+## Anthropic's own results
+
+Anthropic says pull requests merged by its Claude Code team more than doubled from June to September. A second figure, a fall of more than 40%, is described differently by two outlets. InfoWorld calls it the share of pull requests merged later, while TestingCatalog calls it the share of reverted changes. Both note that Anthropic did not say how much of the gain came from Claude Ship alone.
+
+## What analysts say
+
+InfoWorld quotes three analysts:
+
+- **Nitish Tyagi, Gartner:** "AI models are inherently non-deterministic, which makes them unsuitable as the sole quality gate." He called Claude Ship an evolution of existing AI code review rather than a breakthrough.
+- **Deepika Giri, IDC:** GitHub and GitLab have an advantage because their AI tools integrate more closely with their own platforms.
+- **Lian Jye Su, Omdia:** The Claude Code integration may appeal to enterprises that already use Anthropic's coding tools.
+
+## Before you try it
+
+- **Start in observation-only mode.** Anthropic recommends this before requiring the agent's approval for merges.
+- **Keep sensitive changes with humans.** The policy file lets you decide which changes need a person.
+- **Set a spending limit.** Costs vary with pull request size and number, review level and PR Steward workload, according to Verdict.
+
+## What we do not know
+
+- How much of Anthropic's reported improvement comes from Claude Ship.
+- What the 40% figure measures, because outlets describe it differently.
+- When the beta will reach other plans or code hosts. The sources checked do not say.
+- Pricing beyond token billing, which the sources do not detail.
+
+This article is for information only. GlobalPulse AI has no commercial relationship with Anthropic.
+
+Sources: InfoWorld, "Anthropic launches Claude Ship, extending AI-assisted development to pull request approvals" (24 November 2026); 9to5Mac, "Anthropic launches new Claude Ship feature for builders" (23 November 2026); TestingCatalog, "Anthropic launches Claude Ship to review and approve PRs"; Verdict, "Anthropic launches Claude Ship beta to support developer workflows" (25 November 2026).""",
+    },
 ]
 
 
