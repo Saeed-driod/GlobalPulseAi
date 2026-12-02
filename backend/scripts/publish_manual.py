@@ -919,6 +919,72 @@ This article is for information only. GlobalPulse AI has no commercial relations
 
 Sources: InfoWorld, "Anthropic launches Claude Ship, extending AI-assisted development to pull request approvals" (24 November 2026); 9to5Mac, "Anthropic launches new Claude Ship feature for builders" (23 November 2026); TestingCatalog, "Anthropic launches Claude Ship to review and approve PRs"; Verdict, "Anthropic launches Claude Ship beta to support developer workflows" (25 November 2026).""",
     },
+    {
+        "slug": "mlb-lockout-2026-explained-salary-cap-what-fans-need-to-know",
+        "title": "MLB Lockout Explained: What Fans Need to Know for 2027",
+        "category": "Sports",
+        "meta_description": (
+            "MLB owners locked out the players at 12:01 am ET on 2 December 2026 after salary cap talks failed, the league's 10th work stoppage in its history."
+        ),
+        "summary": (
+            "• MLB owners locked out the players at 12:01 am ET on 2 December 2026 after salary cap talks failed, the league's 10th work stoppage in its history.\n"
+            "• Owners want a salary cap and floor with a 50% revenue share, while the players' union opposes any cap and wants changes to luxury tax and pay for young players.\n"
+            "• No trades or free agent signings can happen during a lockout, and Opening Day is scheduled for 24 March 2027, with spring training due to start in February."
+        ),
+        "image_url": "https://theglobalpulseai.com/articles/mlb-lockout-2026-explained.png",
+        "content": """Major League Baseball owners locked out the players at 12:01 am ET on 2 December 2026, after the collective bargaining agreement expired at 11:59 pm ET on 1 December. CBS Sports calls it the 10th work stoppage in MLB history. This guide explains what a lockout is, what the two sides want, what stops now and what it could mean for the 2027 season. All figures come from the sources named below.
+
+## What a lockout is
+
+A lockout is not a strike. Yahoo Sports (via the New York Post) explains that owners are shutting players out, rather than players refusing to work. Commissioner Rob Manfred announced it just after 7 pm ET on Tuesday, according to CBS Sports.
+
+## What the two sides want
+
+| | Owners | Players' union (MLBPA) |
+|---|---|---|
+| Salary cap | Want a cap and a floor | Oppose any cap |
+| Proposed range | $258.2 million ceiling and $180.2 million floor, possibly from 2028 (reported) | Not applicable |
+| Revenue | 50-50 split of defined baseball revenue | Want changes to the luxury tax |
+| Pay | $1 million minimum salary, a 30% larger Pre-Arbitration Bonus Pool | Want higher minimums and better pay for younger players |
+
+CBS Sports also lists the end of the Qualifying Offer system among the owners' proposals. Yahoo Sports says other issues include how quickly players reach free agency, a possible shorter season and changes to how international prospects are signed.
+
+## What each side says
+
+- **Rob Manfred, commissioner:** "The owners want a deal with a salary cap and floor." According to Yahoo Sports, he said a majority of fans want a cap and floor, "and on that, we will not compromise."
+- **Bruce Meyer, MLBPA interim executive director:** "To date, the league's proposals are totally unserious and completely contingent on remaking the game," as quoted by Deseret News.
+
+## The numbers behind the dispute
+
+- MLB reported about $12.9 billion in revenue for 2026, according to Deseret News.
+- Deseret News cites Spotrac figures of about $433.1 million for the Dodgers' luxury-tax payroll and about $84.4 million for the Marlins, a gap of $348.7 million.
+- CBS Sports cites a different measure, a $451 million spending gap between the highest- and lowest-spending clubs. The two figures use different measures, so they are not directly comparable.
+- Under the league's proposal, eight teams would have to spend less and 12 would have to spend more, according to CBS Sports. Yahoo Sports says eight teams were above the proposed cap and 12 below the floor in 2026.
+- The two sides have met 24 times since talks began in May, according to Deseret News.
+
+## What stops now
+
+CBS Sports reports that no major-league transactions, including free agent signings and trades, can happen until the lockout ends. Players are locked out of team facilities and lose access to coaches, trainers and team doctors, and teams cannot contact them.
+
+## What it could mean for 2027
+
+- **Spring training** is due to begin in February, and Opening Day is scheduled for 24 March 2027, according to Deseret News.
+- **The last lockout** ran from 2 December 2021 to 10 March 2022, which is 99 days. The 2022 season was still played, with a slight delay, according to Yahoo Sports.
+- **A normal spring training** seems highly unlikely, Yahoo Sports says. Its best case resembles 2022, with a deal in March and a delayed Opening Day.
+- **Missing games:** Yahoo Sports says a settlement is likely needed by early-to-mid March to avoid lost games. CBS Sports says the 2027 regular season is at risk if the dispute drags on, but calls that the worst case and unlikely.
+
+## What we do not know
+
+- How long the lockout will last.
+- Whether the 24 March 2027 Opening Day will hold.
+- The exact terms of the owners' offer. The $258.2 million ceiling and $180.2 million floor are reported figures, not an official document we saw.
+- What the union will propose in response. Its statements quoted so far reject a cap but give no counter-offer.
+- How the lockout affects players' pay, health cover and minor leaguers. The articles we read do not cover it.
+
+This article is for information only and is not betting or financial advice.
+
+Sources: CBS Sports, Dayn Perry, "MLB to lock out players amid owners' push for salary cap: Inside the 10th work stoppage in league history" (1 December 2026); Deseret News, "MLB lockout looms over owners' demand for a salary cap" (1 December 2026); Yahoo Sports via the New York Post, Greg Joyce, "Answering the biggest MLB lockout questions with sport about to come to a halt" (1 December 2026).""",
+    },
 ]
 
 
