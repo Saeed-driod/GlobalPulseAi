@@ -544,6 +544,7 @@ def run_full_automation_pipeline(limit: int = 1, db: Optional[Session] = None, v
                     youtube_script=ai_data.get("youtube_script"),
                     author_name=ai_data.get("author_name") or EDITORIAL_BYLINE,
                     status=ArticleStatus.PUBLISHED.value,
+                    is_noindex=not (is_deep and body_words >= 300),
                     published_at=datetime.now(timezone.utc),
                     views=0,
                     created_at=datetime.now(timezone.utc)
@@ -574,11 +575,14 @@ def run_full_automation_pipeline(limit: int = 1, db: Optional[Session] = None, v
                     pass
 
                 # Instant Search Engine Indexing (IndexNow + Bing/Google Ping)
-                try:
-                    from .indexing_service import notify_search_engines_new_article
-                    notify_search_engines_new_article(slug)
-                except Exception as idx_err:
-                    print(f"[Search Indexer Notice] {idx_err}")
+                if not article.is_noindex:
+                    try:
+                        from .indexing_service import notify_search_engines_new_article
+                        notify_search_engines_new_article(slug)
+                    except Exception as idx_err:
+                        print(f"[Search Indexer Notice] {idx_err}")
+                else:
+                    print(f"[Search Indexer] Skipped IndexNow for noindex brief (slug: {slug})")
 
                 # Paced Facebook Page Auto-Post (strictly paced every 20-30 mins to avoid spam)
                 try:
