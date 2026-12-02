@@ -26,6 +26,16 @@ PROTECTED_PREFIXES = (
 )
 
 
+def load_protected_file() -> set:
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "protected_slugs.txt")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return {ln.strip() for ln in fh if ln.strip() and not ln.startswith("#")}
+    except FileNotFoundError:
+        print(f"[warn] {path} not found: only manual articles and the built-in list are protected")
+        return set()
+
+
 def word_count(text: str) -> int:
     return len((text or "").split())
 
@@ -47,6 +57,8 @@ def main() -> None:
     args = parser.parse_args()
 
     protected_manual = manual_slugs()
+    protected_gsc = load_protected_file()
+    print(f"Protected from Search Console file: {len(protected_gsc)} slugs")
     cutoff = datetime.now(timezone.utc) - timedelta(days=args.min_age_days)
 
     db = SessionLocal()
@@ -60,7 +72,7 @@ def main() -> None:
         targets, protected_hits = [], 0
         for art in rows:
             slug = art.slug or ""
-            if slug in protected_manual or slug.startswith(PROTECTED_PREFIXES):
+            if slug in protected_manual or slug in protected_gsc or slug.startswith(PROTECTED_PREFIXES):
                 protected_hits += 1
                 continue
             pub = art.published_at or art.created_at
@@ -73,7 +85,7 @@ def main() -> None:
             targets.append(art)
 
         print(f"Indexable published articles now: {total_indexable}")
-        print(f"Protected (manual or earning impressions): {protected_hits}")
+        print(f"Protected (manual, in Search Console file, or built-in list): {protected_hits}")
         print(f"Would set noindex (under {args.min_words} words, older than {args.min_age_days} days): {len(targets)}")
         for art in targets[:15]:
             print(f"  - {art.slug} ({word_count(art.content)} words)")
