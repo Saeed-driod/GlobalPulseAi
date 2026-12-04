@@ -985,6 +985,74 @@ This article is for information only and is not betting or financial advice.
 
 Sources: CBS Sports, Dayn Perry, "MLB to lock out players amid owners' push for salary cap: Inside the 10th work stoppage in league history" (1 December 2026); Deseret News, "MLB lockout looms over owners' demand for a salary cap" (1 December 2026); Yahoo Sports via the New York Post, Greg Joyce, "Answering the biggest MLB lockout questions with sport about to come to a halt" (1 December 2026).""",
     },
+    {
+        "slug": "nsa-post-quantum-encryption-warning-bitcoin-two-year-low-explained",
+        "title": "NSA Encryption Warning: What It Means and Why Bitcoin Fell",
+        "category": "AI & Tech",
+        "meta_description": (
+            "The NSA urged owners of US national security systems on 2 December 2026 to speed up post-quantum encryption, and Bitcoin hit a two-year low a day later."
+        ),
+        "summary": (
+            "• The NSA urged owners of US national security systems on 2 December 2026 to speed up post-quantum encryption, and Bitcoin hit a two-year low a day later.\n"
+            "• Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle backed the guidance, while a joint US statement said there is no immediate and widespread threat.\n"
+            "• The specific AI discoveries behind the warning have not been published, so the risk to everyday banking and websites is still unclear."
+        ),
+        "image_url": "https://theglobalpulseai.com/articles/post-quantum-nsa-warning.png",
+        "content": """On 2 December 2026 the US National Security Agency (NSA) told owners and vendors of national security systems to "immediately accelerate" their move to post-quantum cryptography. Eight big technology companies backed the guidance, and on 3 December Bitcoin fell to its lowest level in more than two years. This guide explains what was said, what was not, and what it could mean for ordinary users. All figures come from the sources named below.
+
+## What happened, in order
+
+- **Monday 30 November:** Anthropic published research on a theoretical attack on the mathematics behind two post-quantum standards. Anthropic said the results do not have practical, real-world consequences for current systems, according to Yahoo Finance. GitGuardian says four academic papers were published on lattice-based algorithms.
+- **Wednesday 2 December:** The NSA said unnamed "frontier AI companies" had reported findings that affect the security of some cryptographic systems in use today. It called these findings, together with long-standing quantum computing concerns, a significant threat to some systems that protect sensitive information.
+- **Wednesday night:** Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle backed guidance urging organisations to adopt the NIST post-quantum standards as soon as possible, according to Yahoo Finance. Reuters (via the Korea Times) also notes that Elon Musk said SpaceX was left off a version of the list by mistake.
+- **Thursday 3 December:** Bitcoin fell to its lowest level in more than two years.
+
+## Two statements that do not match
+
+The NSA also released a joint statement with the White House Office of the National Cyber Director and CISA. It says recent advances do not present an immediate and widespread threat to that cryptography. Reuters, quoted by the Korea Times, says it could not reconcile the two statements.
+
+## What the markets did
+
+| Market | Move | Source |
+|---|---|---|
+| Bitcoin | About $51,600, down roughly 12% in 24 hours | Yahoo Finance |
+| Ether | Down about 7%, to around $1,545 | Yahoo Finance |
+| Leveraged crypto bets | More than $1 billion liquidated in four hours (CoinGlass) | Yahoo Finance |
+| Cloudflare | Up about 7% | Yahoo Finance |
+| CrowdStrike and Palo Alto Networks | Up more than 13% in early New York trading | Reuters via Korea Times |
+| IonQ and D-Wave Quantum | Up more than 15% and 11% | Reuters via Korea Times |
+
+Yahoo Finance adds that Bitcoin had its worst month since June 2022 in November, and that traders were also betting on a US interest rate hike in December. So the encryption news was not the only pressure on prices.
+
+## Why the details matter
+
+GitGuardian points out that the Anthropic papers describe attacks that would need a quantum computer far larger than any that exists. It calls them "galactic" in scale. The NSA advisory, by contrast, appears to refer to classical cryptanalysis, which would not need a quantum computer. GitGuardian says no official source confirms a link between the two. It also notes that some cryptographers read the advisory's choice of algorithms as a hint about elliptic curve security, but this is unconfirmed.
+
+Cloudflare chief executive Matthew Prince said people should assume "anything that uses RSA or Elliptic Curve cryptography" is affected, and said "this is no longer a drill". He also said no such attack has been publicly disclosed.
+
+## What it could mean for you
+
+- **Banking and websites:** RSA and elliptic curve cryptography help protect online banking and card payments, according to Yahoo Finance. Britain's CTO Ollie Whitehouse, said about 70% of UK internet traffic is already post-quantum protected and that people should not worry about their bank accounts, as reported by Reuters via the Korea Times.
+- **Adoption so far:** Cloudflare Radar shows about 72% of HTTPS traffic using post-quantum encryption and about 30% of web servers ready, according to GitGuardian. GitGuardian found only about 1% of private keys it observed in November 2026 were post-quantum.
+- **Crypto:** Yahoo Finance says stablecoins, tokenised assets, listed crypto companies and Bitcoin ETFs are exposed through the blockchains they rely on. Whale Alert reported that at least four wallets untouched for about 17 years moved 50 bitcoins to newer address formats. That does not show an attack took place.
+- **Deadlines:** The EU roadmap recommends moving high-risk systems to post-quantum cryptography by the end of 2030, and Britain's cyber agency advises finishing early migration by January 2031.
+
+## What organisations are told to do
+
+GitGuardian suggests keeping an inventory of where cryptography is used, building the ability to switch algorithms quickly and preparing migration plans. It says existing plans to adopt the NIST lattice-based standards can continue, and that fixing leaked private keys and weak certificates may be a higher priority for many teams.
+
+## What we do not know
+
+- What the AI discoveries are. None had been published at the time of the sources we read.
+- Whether the NSA warning is about classical attacks, quantum attacks or both.
+- Whether any practical attack exists. Anthropic and outside cryptographers say its own results have little practical impact.
+- How much of the Bitcoin fall was caused by this news, and how much by interest rate bets and a weak November.
+- Whether the old wallet movements were routine upgrades or something else.
+
+This article is for information only and is not financial, investment or security advice.
+
+Sources: Yahoo Finance, "Bitcoin plunges to two-year low after NSA warns AI discoveries threaten cryptography" (3 December 2026); Reuters via The Korea Times, "Big Tech sounds encryption alarm as AI fuels cryptosecurity fears" (4 December 2026); GitGuardian blog, "Post-Quantum Cryptography After Anthropic and the NSA" (3 December 2026); Anadolu Agency, "Morning Briefing: Dec. 4, 2026" (4 December 2026).""",
+    },
 ]
 
 
