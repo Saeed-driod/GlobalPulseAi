@@ -69,9 +69,9 @@ export const HeroFeatured: React.FC<HeroFeaturedProps> = ({ articles }) => {
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-400"></span>
           </div>
-          <h2 className="text-[10px] sm:text-xs uppercase font-mono font-bold tracking-wider sm:tracking-widest text-cyan-400 truncate">
+          <p className="text-[10px] sm:text-xs uppercase font-mono font-bold tracking-wider sm:tracking-widest text-cyan-400 truncate">
             Top Story • Wire Dispatch
-          </h2>
+          </p>
         </div>
         <div className="hidden sm:flex items-center gap-2 text-xs text-slate-400 font-mono shrink-0">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -205,9 +205,9 @@ export const HeroFeatured: React.FC<HeroFeaturedProps> = ({ articles }) => {
                   </div>
 
                   <Link href={`/news/${article.slug}`}>
-                    <h3 className={`text-lg font-bold text-white font-serif leading-snug transition-colors line-clamp-2 ${secTheme.hoverTextColor}`}>
+                    <h2 className={`text-lg font-bold text-white font-serif leading-snug transition-colors line-clamp-2 ${secTheme.hoverTextColor}`}>
                       {article.title}
-                    </h3>
+                    </h2>
                   </Link>
 
                   {(() => {

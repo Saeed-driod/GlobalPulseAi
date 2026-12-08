@@ -493,9 +493,9 @@ export function ArticleDetailClient({ initialArticle, slug, initialRelatedArticl
               <div className="p-6 sm:p-7 rounded-2xl neu-flat mb-8 border border-cyan-500/30 bg-slate-950/60">
                 <div className="flex items-center gap-2 mb-3">
                   <Sparkles className="w-4 h-4 text-cyan-400" />
-                  <h3 className="text-xs uppercase font-mono font-bold tracking-wider text-cyan-300">
+                  <h2 className="text-xs uppercase font-mono font-bold tracking-wider text-cyan-300">
                     Key Points
-                  </h3>
+                  </h2>
                 </div>
                 <ul className="space-y-2.5">
                   {keyPoints.map((point, i) => (

@@ -238,7 +238,7 @@ export async function CategoryView({ slug, pageNumber }: CategoryViewProps) {
         {categoryArticles.length > 0 ? (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {categoryArticles.map((article) => {
+              {categoryArticles.map((article, idx) => {
                 const cleanHeadline = (article.title || "").replace(/\s*\|\s*GlobalPulse AI/gi, "").trim();
                 const publishedDate = article.published_at || article.created_at;
                 const formattedDate = formatPublishedUtc(publishedDate) || "Recent";
@@ -264,6 +264,7 @@ export async function CategoryView({ slug, pageNumber }: CategoryViewProps) {
                             src={getHdImageUrl(article.image_url)}
                             alt={cleanHeadline}
                             fill
+                            priority={idx === 0}
                             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
                             className="object-cover transition duration-300 group-hover:scale-105"
                           />
