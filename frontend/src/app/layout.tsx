@@ -93,6 +93,9 @@ export const metadata: Metadata = {
   },
 };
 
+// Temporary CLS isolation flag: set to true to re-enable PushNotificationPrompt, OneSignal, and Google RRM
+const ENABLE_PUSH_AND_SWG = false;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -140,15 +143,17 @@ export default function RootLayout({
         ></script>
 
         {/* OneSignal Web Push Notifications (Free Global Audience Retention) */}
-        <Script
-          src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"
-          strategy="lazyOnload"
-        />
-        <Script
-          id="onesignal-init"
-          strategy="lazyOnload"
-          dangerouslySetInnerHTML={{
-            __html: `
+        {ENABLE_PUSH_AND_SWG && (
+          <>
+            <Script
+              src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"
+              strategy="lazyOnload"
+            />
+            <Script
+              id="onesignal-init"
+              strategy="lazyOnload"
+              dangerouslySetInnerHTML={{
+                __html: `
               window.OneSignalDeferred = window.OneSignalDeferred || [];
               OneSignalDeferred.push(async function(OneSignal) {
                 await OneSignal.init({
@@ -176,19 +181,23 @@ export default function RootLayout({
                 });
               });
             `,
-          }}
-        />
+              }}
+            />
+          </>
+        )}
 
         {/* Google Reader Revenue Manager (Subscribe with Google) */}
-        <Script
-          src="https://news.google.com/swg/js/v1/swg-basic.js"
-          strategy="lazyOnload"
-        />
-        <Script
-          id="google-rrm-init"
-          strategy="lazyOnload"
-          dangerouslySetInnerHTML={{
-            __html: `
+        {ENABLE_PUSH_AND_SWG && (
+          <>
+            <Script
+              src="https://news.google.com/swg/js/v1/swg-basic.js"
+              strategy="lazyOnload"
+            />
+            <Script
+              id="google-rrm-init"
+              strategy="lazyOnload"
+              dangerouslySetInnerHTML={{
+                __html: `
               (self.SWG_BASIC = self.SWG_BASIC || []).push( basicSubscriptions => {
                 basicSubscriptions.init({
                   type: "NewsArticle",
@@ -198,8 +207,10 @@ export default function RootLayout({
                 });
               });
             `,
-          }}
-        />
+              }}
+            />
+          </>
+        )}
       </head>
       <body className="bg-[#080c14] text-slate-100 font-sans relative overflow-x-hidden selection:bg-cyan-500 selection:text-black">
         {/* Google Tag Manager (noscript fallback) */}
@@ -213,7 +224,7 @@ export default function RootLayout({
         </noscript>
         <div className="relative z-10">
           <AnalyticsTracker />
-          <PushNotificationPrompt />
+          {ENABLE_PUSH_AND_SWG && <PushNotificationPrompt />}
           <GlobalAdsManager />
           {children}
         </div>
