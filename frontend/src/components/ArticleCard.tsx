@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Article } from "../types/article";
 import { Eye, Clock, Video, ChevronRight } from "./Icons";
 import { getCategoryTheme } from "../lib/categoryTheme";
@@ -51,14 +52,12 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
           className="relative h-44 sm:h-52 neu-pressed p-1 sm:p-1.5 overflow-hidden block rounded-xl sm:rounded-2xl group"
         >
           <div className="w-full h-full rounded-lg sm:rounded-xl overflow-hidden relative">
-            <img
+            <Image
               src={imgSrc}
               alt={article.title}
-              className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-105"
-              width={600}
-              height={338}
-              loading="lazy"
-              decoding="async"
+              fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
               onError={() => {
                 if (imgSrc !== fallbackUrl) {
                   setImgSrc(fallbackUrl);

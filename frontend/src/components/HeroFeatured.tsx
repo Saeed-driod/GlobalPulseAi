@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Article } from "../types/article";
 import { Eye, Clock, Video, Sparkles, ChevronRight } from "./Icons";
 import { getCategoryTheme } from "../lib/categoryTheme";
@@ -91,15 +92,13 @@ export const HeroFeatured: React.FC<HeroFeaturedProps> = ({ articles }) => {
               className="relative h-48 sm:h-80 w-full neu-pressed p-1 sm:p-2 overflow-hidden block rounded-xl sm:rounded-2xl mb-4 sm:mb-6 group/img"
             >
               <div className="w-full h-full rounded-lg sm:rounded-xl overflow-hidden relative">
-                <img
+                <Image
                   src={primaryImgSrc}
                   alt={primary.title}
-                  className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover/img:scale-105"
-                  width={1200}
-                  height={675}
-                  loading="eager"
-                  fetchPriority="high"
-                  decoding="async"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 800px"
+                  priority
+                  className="object-cover transition-transform duration-700 ease-out group-hover/img:scale-105"
                   onError={() => {
                     if (primaryImgSrc !== primaryFallback) {
                       setPrimaryImgSrc(primaryFallback);

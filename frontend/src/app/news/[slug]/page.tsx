@@ -77,8 +77,8 @@ function buildCompleteMetaDescription(title: string, summary: string, content?: 
     .replace(/\s+/g, " ")
     .trim();
 
-  // Find the first complete sentence
-  const sentenceMatch = clean.match(/^((?:[^.!?]|\.(?=\s?\d))+[.!?])/);
+  // Find the first complete sentence (ignore decimals, "No. 1", and domains like "Itch.io")
+  const sentenceMatch = clean.match(/^((?:[^.!?]|\.(?=\s?\d|[a-zA-Z0-9]))+[.!?])/);
   let firstFact = sentenceMatch ? sentenceMatch[1].trim() : clean;
 
   if (firstFact.length > 155) {
@@ -137,9 +137,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const imageUrl = (!isGithubImg && rawImg) ? getHdImageUrl(rawImg, article.title, article.category) : `${siteUrl}/api/og`;
   const authorName = "GlobalPulse AI Desk";
 
-  // Single brand mention in title format: "{headline} | GlobalPulse AI"
+  // Single brand mention in title format: "{headline} | GlobalPulse AI" (drop suffix if > 60 chars)
   const cleanHeadline = article.title.replace(/\s*\|\s*GlobalPulse AI/gi, "").trim();
-  const pageTitle = `${cleanHeadline} | GlobalPulse AI`;
+  const withSuffix = `${cleanHeadline} | GlobalPulse AI`;
+  const pageTitle = withSuffix.length > 60 ? cleanHeadline : withSuffix;
 
   return {
     title: {

@@ -189,8 +189,9 @@ export function VideoStudio({ isOpen, onClose, initialArticle }: VideoStudioProp
     }));
   }, [title, summary, category, initialArticle?.content]);
 
-  // Preload Images
+  // Preload Images only when VideoStudio is opened
   useEffect(() => {
+    if (!isOpen) return;
     const bg = new Image();
     bg.crossOrigin = "anonymous";
     bg.src = "/assets/anchors/newsroom_studio_bg.jpg";
@@ -204,7 +205,7 @@ export function VideoStudio({ isOpen, onClose, initialArticle }: VideoStudioProp
     broll.onload = () => {
       brollImgRef.current = broll;
     };
-  }, [articleImage]);
+  }, [articleImage, isOpen]);
 
   // Web Audio News Ambient Sound Bed (ducked low under voiceover, 0.12 volume)
   const initWebAudioBGM = useCallback(() => {

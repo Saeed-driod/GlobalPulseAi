@@ -109,7 +109,7 @@ export const BreakingTicker: React.FC<BreakingTickerProps> = ({ articles }) => {
 
   return (
     <div className="max-w-7xl mx-auto w-full px-2 sm:px-6 mt-1 sm:mt-1.5">
-      <div className="neu-flat py-1 sm:py-1.5 px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 text-xs overflow-hidden">
+      <div className="neu-flat h-9 sm:h-10 px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 text-xs overflow-hidden">
         {/* Left: Breaking Wire Live Badge & Current Story */}
         <div className="flex items-center gap-2 sm:gap-2.5 overflow-hidden flex-1 min-w-0">
           <div className="bg-red-950/70 border border-red-500/40 text-red-400 px-2 sm:px-2.5 py-0.5 flex items-center gap-1.5 font-black tracking-widest text-[9px] sm:text-[10px] uppercase rounded-md shrink-0 shadow-[0_0_10px_rgba(239,68,68,0.3)]">
@@ -151,7 +151,7 @@ export const BreakingTicker: React.FC<BreakingTickerProps> = ({ articles }) => {
 
           {/* Crypto & Gold rates */}
           {assets.map((item) => (
-            <div key={item.symbol} className="neu-sm px-2 py-0.5 flex items-center gap-1.5 text-[10px] border border-white/5">
+            <div key={item.symbol} className="neu-sm px-2 py-0.5 flex items-center gap-1.5 text-[10px] border border-white/5 tabular-nums">
               <span className={`font-bold ${item.symbol === "XAU" ? "text-amber-300" : "text-cyan-400"}`}>
                 {item.symbol}
               </span>

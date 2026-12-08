@@ -32,9 +32,9 @@ export const Footer: React.FC = () => {
 
           {/* Categories */}
           <div>
-            <h4 className="text-white font-bold uppercase text-[11px] font-mono tracking-wider mb-4 pb-1 border-b border-white/10">
+            <h3 className="text-white font-bold uppercase text-[11px] font-mono tracking-wider mb-4 pb-1 border-b border-white/10">
               Editorial Coverage
-            </h4>
+            </h3>
             <ul className="space-y-2.5 text-xs font-medium">
               <li>
                 <Link href="/category/ai-tech" className="hover:text-cyan-300 transition-colors">
@@ -106,9 +106,9 @@ export const Footer: React.FC = () => {
 
           {/* Legal / AI Ethics */}
           <div>
-            <h4 className="text-white font-bold uppercase text-[11px] font-mono tracking-wider mb-4 pb-1 border-b border-white/10">
+            <h3 className="text-white font-bold uppercase text-[11px] font-mono tracking-wider mb-4 pb-1 border-b border-white/10">
               Editorial Standards
-            </h4>
+            </h3>
             <p className="text-slate-400 text-[11px] leading-relaxed">
               Articles are written with AI assistance using verified primary sources and official dispatches. We adhere to factual reporting, independent attribution, and strict editorial guidelines.
             </p>

@@ -75,9 +75,9 @@ export const AiNewsAnalyst: React.FC = () => {
               FREE AI NEWS LAB • ARTICLE ANALYZER
             </span>
           </div>
-          <h3 className="text-lg sm:text-2xl font-bold font-serif text-white tracking-tight">
+          <h2 className="text-lg sm:text-2xl font-bold font-serif text-white tracking-tight">
             Instant News Summarizer &amp; Intelligence Synthesis
-          </h3>
+          </h2>
           <p className="text-xs text-slate-400 mt-1 font-mono">
             Paste any article, headline, or claim to generate an instant 30-second executive breakdown, key takeaways, and market context.
           </p>
@@ -188,9 +188,9 @@ export const AiNewsAnalyst: React.FC = () => {
           </div>
 
           {/* Headline Takeaway */}
-          <h4 className="text-base sm:text-lg font-bold font-serif text-white leading-snug">
+          <h3 className="text-base sm:text-lg font-bold font-serif text-white leading-snug">
             {result.headline}
-          </h4>
+          </h3>
 
           {/* Bullet Points */}
           <div className="space-y-2">

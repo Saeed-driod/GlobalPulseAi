@@ -2,6 +2,7 @@ import React from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { fetchArticles } from "../lib/api";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
@@ -17,7 +18,7 @@ export const CATEGORY_MAP: Record<string, { name: string; intro: string }> = {
   "ai-tech": {
     name: "AI & Tech",
     intro:
-      "Independent reporting and analysis on artificial intelligence, computing architecture, and software breakthroughs. We track how technical advances reshape global industry without hype or corporate jargon.",
+      "Reporting and analysis on artificial intelligence, computing hardware, and software breakthroughs shaping global industry without hype.",
   },
   markets: {
     name: "Markets",
@@ -37,12 +38,12 @@ export const CATEGORY_MAP: Record<string, { name: string; intro: string }> = {
   sports: {
     name: "Sports",
     intro:
-      "Essential results, tactical summaries, and championship coverage from leading global sporting competitions. We focus on confirmed scores, fixture context, and verified player achievements.",
+      "Match results, tactical summaries, and championship coverage from leading global sports with confirmed scores and fixture context.",
   },
   entertainment: {
     name: "Entertainment",
     intro:
-      "Timely news covering cinema, streaming, television productions, and gaming industry developments. We deliver accurate dispatches on releases, box office results, and creative talent.",
+      "News covering cinema, streaming, television, and gaming releases, box office results, and creative industry developments.",
   },
 };
 
@@ -259,14 +260,12 @@ export async function CategoryView({ slug, pageNumber }: CategoryViewProps) {
                     <div>
                       {article.image_url && (
                         <div className="aspect-[16/9] w-full rounded-xl overflow-hidden bg-slate-900 mb-4 relative">
-                          <img
+                          <Image
                             src={getHdImageUrl(article.image_url)}
                             alt={cleanHeadline}
-                            className="w-full h-full object-cover transition duration-300 group-hover:scale-105"
-                            loading="lazy"
-                            decoding="async"
-                            width={600}
-                            height={338}
+                            fill
+                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
+                            className="object-cover transition duration-300 group-hover:scale-105"
                           />
                         </div>
                       )}

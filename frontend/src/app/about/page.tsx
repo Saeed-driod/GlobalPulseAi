@@ -48,7 +48,7 @@ export default function AboutPage() {
             <div className="w-11 h-11 rounded-2xl neu-sm flex items-center justify-center text-[#1a8cff] font-bold mb-4 font-mono">
               01
             </div>
-            <h3 className="text-lg font-bold text-[#2d3748] font-serif mb-2">Primary-Wire Ingestion</h3>
+            <h2 className="text-lg font-bold text-[#2d3748] font-serif mb-2">Primary-Wire Ingestion</h2>
             <p className="text-xs text-[#718096] leading-relaxed">
               We ingest breaking reports directly from accredited international news services and official publishers (including BBC, Reuters, TechCrunch, CNBC, and ScienceDaily).
             </p>
@@ -58,7 +58,7 @@ export default function AboutPage() {
             <div className="w-11 h-11 rounded-2xl neu-sm flex items-center justify-center text-emerald-600 font-bold mb-4 font-mono">
               02
             </div>
-            <h3 className="text-lg font-bold text-[#2d3748] font-serif mb-2">AI-Assisted Summaries</h3>
+            <h2 className="text-lg font-bold text-[#2d3748] font-serif mb-2">AI-Assisted Summaries</h2>
             <p className="text-xs text-[#718096] leading-relaxed">
               Our automated editorial pipelines summarize key facts directly from primary source reporting. Because AI can make mistakes, we link to the original article so readers can easily verify details.
             </p>
@@ -68,7 +68,7 @@ export default function AboutPage() {
             <div className="w-11 h-11 rounded-2xl neu-sm flex items-center justify-center text-purple-600 font-bold mb-4 font-mono">
               03
             </div>
-            <h3 className="text-lg font-bold text-[#2d3748] font-serif mb-2">Concise Audio &amp; Video</h3>
+            <h2 className="text-lg font-bold text-[#2d3748] font-serif mb-2">Concise Audio &amp; Video</h2>
             <p className="text-xs text-[#718096] leading-relaxed">
               Essential news stories are adapted into clear, accessible audio briefings and short video summaries for readers on mobile and social platforms.
             </p>

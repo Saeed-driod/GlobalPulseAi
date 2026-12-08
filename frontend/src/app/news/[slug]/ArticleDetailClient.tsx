@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { Article } from "../../../types/article";
 import { fetchArticleBySlug, fetchArticles } from "../../../lib/api";
 import { Header } from "../../../components/Header";
@@ -13,7 +14,10 @@ import { useDirectLink } from "../../../lib/useDirectLink";
 import { NewsletterBox } from "../../../components/NewsletterBox";
 import { Footer } from "../../../components/Footer";
 import { AudioArticlePlayer } from "../../../components/AudioArticlePlayer";
-import { VideoStudio } from "../../../components/VideoStudio";
+const VideoStudio = dynamic(
+  () => import("../../../components/VideoStudio").then((mod) => mod.VideoStudio),
+  { ssr: false }
+);
 import {
   ArrowLeft,
   Share2,
@@ -770,18 +774,20 @@ export function ArticleDetailClient({ initialArticle, slug, initialRelatedArticl
         </div>
       </main>
 
-      {/* AI Video Studio Modal */}
-      <VideoStudio
-        isOpen={isStudioOpen}
-        onClose={() => setIsStudioOpen(false)}
-        initialArticle={{
-          title: cleanHeadline,
-          summary: article.summary,
-          content: cleanBodyText,
-          category: article.category,
-          image_url: article.image_url,
-        }}
-      />
+      {/* AI Video Studio Modal (lazy-loaded only when opened) */}
+      {isStudioOpen && (
+        <VideoStudio
+          isOpen={isStudioOpen}
+          onClose={() => setIsStudioOpen(false)}
+          initialArticle={{
+            title: cleanHeadline,
+            summary: article.summary,
+            content: cleanBodyText,
+            category: article.category,
+            image_url: article.image_url,
+          }}
+        />
+      )}
 
       <Footer />
     </div>
