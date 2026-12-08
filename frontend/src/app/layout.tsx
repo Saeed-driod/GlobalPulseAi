@@ -94,7 +94,7 @@ export const metadata: Metadata = {
 };
 
 // Temporary CLS isolation flag: set to true to re-enable PushNotificationPrompt, OneSignal, and Google RRM
-const ENABLE_PUSH_AND_SWG = false;
+const ENABLE_PUSH_AND_SWG = true;
 
 export default function RootLayout({
   children,
