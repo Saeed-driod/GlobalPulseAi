@@ -5,7 +5,8 @@ import json
 import traceback
 from collections import Counter
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from difflib import SequenceMatcher
 from typing import Dict, Any, List, Optional
 from sqlalchemy.orm import Session
 
@@ -80,6 +81,64 @@ def contains_sensitive_allegation(title: str, summary: str) -> bool:
         if re.search(r'\b' + re.escape(term) + r'\b', text, re.IGNORECASE):
             return True
     return False
+
+
+_DEDUP_STOPWORDS = {
+    "the", "and", "for", "that", "with", "from", "this", "says", "said", "over",
+    "after", "into", "about", "new", "how", "what", "why", "who", "when", "where",
+    "will", "are", "was", "were", "has", "have", "had", "been", "amid", "its",
+    "their", "than", "more", "most", "some", "such", "could", "would", "should",
+    "report", "reports", "reported", "according", "announced", "announces",
+}
+
+
+def _meaningful_tokens(text: str) -> set:
+    words = re.findall(r"[a-z0-9]{3,}", (text or "").lower())
+    return {w for w in words if w not in _DEDUP_STOPWORDS}
+
+
+def find_recent_same_event_article(
+    db: Session,
+    title: str,
+    summary: str = "",
+    days: int = 7,
+) -> Optional[Article]:
+    """Return a matching Article from the last `days` days if it covers the same event."""
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    recent_rows = (
+        db.query(Article)
+        .filter(
+            Article.status == ArticleStatus.PUBLISHED.value,
+            Article.created_at >= cutoff,
+        )
+        .all()
+    )
+    new_title_norm = re.sub(r"\s+", " ", (title or "").lower()).strip()
+    new_title_tokens = _meaningful_tokens(title)
+    new_all_tokens = _meaningful_tokens(f"{title} {summary}")
+
+    for art in recent_rows:
+        old_title_norm = re.sub(r"\s+", " ", (art.title or "").lower()).strip()
+        if new_title_norm and old_title_norm:
+            if SequenceMatcher(None, new_title_norm, old_title_norm).ratio() >= 0.72:
+                return art
+
+        old_title_tokens = _meaningful_tokens(art.title or "")
+        if new_title_tokens and old_title_tokens:
+            overlap = len(new_title_tokens & old_title_tokens)
+            min_len = min(len(new_title_tokens), len(old_title_tokens))
+            if overlap >= 3 and min_len > 0 and (overlap / min_len) >= 0.60:
+                return art
+
+        if summary:
+            old_all_tokens = _meaningful_tokens(f"{art.title or ''} {art.summary or ''}")
+            if new_all_tokens and old_all_tokens:
+                all_overlap = len(new_all_tokens & old_all_tokens)
+                all_min = min(len(new_all_tokens), len(old_all_tokens))
+                if all_overlap >= 6 and all_min > 0 and (all_overlap / all_min) >= 0.55:
+                    return art
+
+    return None
 
 
 def are_titles_duplicate(title1: str, title2: str) -> bool:
@@ -501,7 +560,7 @@ def run_full_automation_pipeline(limit: int = 1, db: Optional[Session] = None, v
                         record_rejected_story(item.get("source_url"), item.get("raw_title", ""), reason=reason)
                     continue
 
-                # Secondary check: verify synthesized title doesn't already exist
+                # Secondary check: verify synthesized title doesn't already exist or cover same 7-day event
                 existing_synth = db.query(Article).filter(Article.title == ai_data["title"]).first()
                 if existing_synth:
                     reason = "duplicate headline in DB"
@@ -511,6 +570,22 @@ def run_full_automation_pipeline(limit: int = 1, db: Optional[Session] = None, v
                     else:
                         standard_stories_rejected += 1
                         print(f"[Master Pipeline] Synthesized story '{ai_data['title'][:50]}' already in DB. Skipping duplicate.")
+                    continue
+
+                same_event_art = find_recent_same_event_article(
+                    db,
+                    ai_data.get("title", ""),
+                    ai_data.get("summary", ""),
+                    days=7,
+                )
+                if same_event_art:
+                    reason = f"duplicate event within 7d (matches #{same_event_art.id} '{same_event_art.slug}')"
+                    if is_deep:
+                        deep_reasons.append(reason)
+                        print(f"[Deep Story Log] Headline: '{title_for_log}' | Sources: {sources_count} ({outlets_str}) | Words: {body_words} | Published: False | Result: REJECTED | Reason: {reason}")
+                    else:
+                        standard_stories_rejected += 1
+                        print(f"[Master Pipeline] Skipping duplicate 7-day event '{ai_data['title'][:50]}' (matches #{same_event_art.id}).")
                     continue
 
                 # Generate unique SEO slug

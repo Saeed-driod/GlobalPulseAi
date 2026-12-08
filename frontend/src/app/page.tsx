@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: { absolute: "GlobalPulse AI | Tech, AI and Economy News Explained" },
   description:
     "Plain-English news and explainers on AI, tech and the economy, with a named source for every claim and a clear note on what we still do not know.",
-  alternates: { canonical: "/" },
+  alternates: { canonical: "https://theglobalpulseai.com/" },
 };
 
 export const revalidate = 60;

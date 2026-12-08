@@ -299,9 +299,9 @@ export const AdUnit: React.FC<AdUnitProps> = ({
       data-ad-loaded={isLoaded ? "true" : "false"}
     >
       <div className="flex items-center justify-between w-full px-1 mb-1" style={{ maxWidth: `${width}px` }}>
-        <span className="text-[9px] font-mono tracking-widest text-slate-500 uppercase flex items-center gap-1.5">
+        <span className="text-[9px] font-mono tracking-widest text-slate-500 flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-cyan-500/50" />
-          SPONSORED • Adsterra Network
+          Sponsored
         </span>
       </div>
 

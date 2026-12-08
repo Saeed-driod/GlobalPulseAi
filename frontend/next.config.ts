@@ -25,6 +25,11 @@ const nextConfig: NextConfig = {
         destination: "/sports",
         permanent: true,
       },
+      {
+        source: "/news/openai-and-anthropic-identify-cryptography-weaknesses",
+        destination: "/news/openai-and-anthropic-identify-encryption-weaknesses",
+        statusCode: 301,
+      },
     ];
   },
   async headers() {
