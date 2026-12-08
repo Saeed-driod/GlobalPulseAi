@@ -4,6 +4,47 @@
  * with licensed, high-definition Unsplash editorial photography.
  */
 
+export const ALLOWED_IMAGE_HOSTS = new Set<string>([
+  "assets-prd.ignimgs.com",
+  "assets.science.nasa.gov",
+  "cdn.arstechnica.net",
+  "cdn.sanity.io",
+  "e0.365dm.com",
+  "e1.365dm.com",
+  "feeds.npr.org",
+  "filecdn.minimax.chat",
+  "i.guim.co.uk",
+  "ichef.bbci.co.uk",
+  "iili.io",
+  "image.pollinations.ai",
+  "images.ctfassets.net",
+  "images.unsplash.com",
+  "kottke.org",
+  "media.npr.org",
+  "npr.brightspotcdn.com",
+  "p.imgci.com",
+  "platform.theverge.com",
+  "scx1.b-cdn.net",
+  "static.politico.com",
+  "techcrunch.com",
+  "theglobalpulseai.com",
+  "variety.com",
+  "www.engadget.com",
+  "www.nasa.gov",
+  "www.sciencedaily.com",
+]);
+
+export function isAllowedNextImageHost(src?: string | null): boolean {
+  if (!src) return false;
+  if (src.startsWith("/")) return true;
+  try {
+    const host = new URL(src).hostname.toLowerCase();
+    return ALLOWED_IMAGE_HOSTS.has(host);
+  } catch {
+    return false;
+  }
+}
+
 const PUBLISHER_DOMAINS = [
   "ichef.bbci.co.uk", "bbci.co.uk", "bbc.com", "bbc.co.uk",
   "guim.co.uk", "theguardian.com",

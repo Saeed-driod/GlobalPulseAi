@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Article } from "../types/article";
 import { Eye, Clock, Video, ChevronRight } from "./Icons";
 import { getCategoryTheme } from "../lib/categoryTheme";
-import { getHdImageUrl, getPollinationsFallback } from "../lib/imageOptimizer";
+import { getHdImageUrl, getPollinationsFallback, isAllowedNextImageHost } from "../lib/imageOptimizer";
 import { getCleanExcerpt } from "../lib/excerptHelper";
 import { formatPublishedUtc, parseIsoUtc } from "../lib/formatDate";
 
@@ -57,6 +57,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
               alt={article.title}
               fill
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
+              unoptimized={!isAllowedNextImageHost(imgSrc)}
               className="object-cover transition-transform duration-500 group-hover:scale-105"
               onError={() => {
                 if (imgSrc !== fallbackUrl) {

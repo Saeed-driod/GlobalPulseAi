@@ -201,7 +201,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[#080c14] text-slate-100 font-sans relative overflow-x-hidden selection:bg-cyan-500 selection:text-black">
+      <body className="bg-[#080c14] text-slate-100 font-sans relative overflow-x-hidden selection:bg-cyan-500 selection:text-black">
         {/* Google Tag Manager (noscript fallback) */}
         <noscript>
           <iframe
@@ -211,7 +211,7 @@ export default function RootLayout({
             style={{ display: "none", visibility: "hidden" }}
           />
         </noscript>
-        <div className="relative z-10 flex flex-col flex-1 min-h-screen">
+        <div className="relative z-10">
           <AnalyticsTracker />
           <PushNotificationPrompt />
           <GlobalAdsManager />

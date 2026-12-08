@@ -2,7 +2,7 @@ import React from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
+import { SafeArticleImage } from "./SafeArticleImage";
 import { fetchArticles } from "../lib/api";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
@@ -260,10 +260,12 @@ export async function CategoryView({ slug, pageNumber }: CategoryViewProps) {
                     <div>
                       {article.image_url && (
                         <div className="aspect-[16/9] w-full rounded-xl overflow-hidden bg-slate-900 mb-4 relative">
-                          <Image
-                            src={getHdImageUrl(article.image_url)}
+                          <SafeArticleImage
+                            src={getHdImageUrl(article.image_url, cleanHeadline, article.category)}
                             alt={cleanHeadline}
-                            fill
+                            title={cleanHeadline}
+                            category={article.category}
+                            articleId={article.id}
                             priority={idx === 0}
                             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
                             className="object-cover transition duration-300 group-hover:scale-105"

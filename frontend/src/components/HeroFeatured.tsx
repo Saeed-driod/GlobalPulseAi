@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Article } from "../types/article";
 import { Eye, Clock, Video, Sparkles, ChevronRight } from "./Icons";
 import { getCategoryTheme } from "../lib/categoryTheme";
-import { getHdImageUrl, getPollinationsFallback } from "../lib/imageOptimizer";
+import { getHdImageUrl, getPollinationsFallback, isAllowedNextImageHost } from "../lib/imageOptimizer";
 import { getCleanExcerpt } from "../lib/excerptHelper";
 
 interface HeroFeaturedProps {
@@ -98,6 +98,7 @@ export const HeroFeatured: React.FC<HeroFeaturedProps> = ({ articles }) => {
                   fill
                   sizes="(max-width: 1024px) 100vw, 800px"
                   priority
+                  unoptimized={!isAllowedNextImageHost(primaryImgSrc)}
                   className="object-cover transition-transform duration-700 ease-out group-hover/img:scale-105"
                   onError={() => {
                     if (primaryImgSrc !== primaryFallback) {
