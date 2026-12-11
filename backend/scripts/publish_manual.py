@@ -1053,6 +1053,75 @@ This article is for information only and is not financial, investment or securit
 
 Sources: Yahoo Finance, "Bitcoin plunges to two-year low after NSA warns AI discoveries threaten cryptography" (3 December 2026); Reuters via The Korea Times, "Big Tech sounds encryption alarm as AI fuels cryptosecurity fears" (4 December 2026); GitGuardian blog, "Post-Quantum Cryptography After Anthropic and the NSA" (3 December 2026); Anadolu Agency, "Morning Briefing: Dec. 4, 2026" (4 December 2026).""",
     },
+    {
+        "slug": "openai-retires-gpt-5-o3-api-models-dec-11",
+        "title": "OpenAI Shuts Off GPT-5 and o3 in Its API Today",
+        "category": "AI & Tech",
+        "meta_description": (
+            "OpenAI removes six GPT-5 and o3 models from its API on Dec 11, 2026. Here is what breaks, the listed replacements, and the Dec 15 fine-tuning cutoff."
+        ),
+        "summary": (
+            "• OpenAI is removing six model families from its API on December 11, 2026: GPT-5, GPT-5 mini, GPT-5 nano, GPT-5 Pro, o3 and o3-pro, along with fine-tuned versions built on them.\n"
+            "• OpenAI's deprecations table lists gpt-6.2-sol, gpt-6.1-terra and gpt-6-luna as replacements, though outside write-ups differ on some mappings and short alias behavior.\n"
+            "• OpenAI will also stop accepting new self-serve fine-tuning jobs on December 15, 2026, earlier than the previous January 6, 2027 cutoff."
+        ),
+        "image_url": "https://theglobalpulseai.com/articles/openai-retires-gpt-5-o3-api-models-dec-11.png",
+        "content": """Today, December 11, 2026, OpenAI is removing six model families from its API: GPT-5, GPT-5 mini, GPT-5 nano, GPT-5 Pro, o3 and o3-pro. Developers who still send requests to these models should expect them to stop working. This affects the API that apps and websites use. It is not a story about the ChatGPT app.
+
+The date is not a surprise. OpenAI first told developers on June 11, 2026, exactly six months earlier. But with a shutdown happening today, plenty of teams are only now finding out which parts of their code still point at the old models.
+
+## What is being removed
+
+OpenAI's official deprecations page lists six rows with a shutdown date of December 11, 2026. Each row covers both the short model name and the dated snapshot:
+
+| Model removed | Replacement OpenAI recommends |
+|---|---|
+| gpt-5 (gpt-5-2025-08-07) | gpt-6.2-sol |
+| gpt-5-mini (gpt-5-mini-2025-08-07) | gpt-6.1-terra |
+| gpt-5-nano (gpt-5-nano-2025-08-07) | gpt-6-luna |
+| gpt-5-pro (gpt-5-pro-2025-10-06) | gpt-6.2-sol, with `reasoning.mode: pro` in the Responses API |
+| o3 (o3-2025-04-16) | gpt-6.2-sol |
+| o3-pro (o3-pro-2025-06-10) | gpt-6.2-sol, with `reasoning.mode: pro` in the Responses API |
+
+The page also says fine-tuned versions of these models follow the same shutdown schedule as the base model they were built on. If a company trained a custom version on top of GPT-5 or o3, that custom version goes away on the same day.
+
+## A second deadline: fine-tuning
+
+Four days later there is another date to watch. The same page says that on December 15, 2026, OpenAI will stop accepting new self-serve fine-tuning jobs. It describes this as earlier than the previous cutoff of January 6, 2027. This is a separate change from the model shutdowns, but it matters for any team that planned to train a replacement model over the next few weeks.
+
+## What this means for developers
+
+The practical risk is simple. A program that asks for a removed model by name will get an error instead of an answer. For a small project this can mean a broken feature. For a business, it can mean a chatbot, a support tool or an automated report that quietly stops.
+
+A few steps most developers will want to take, based on the migration advice published by outside consultants and the structure of the official table:
+
+- Search code, settings files and scheduled jobs for the old model names, both the short names and the dated ones.
+- Switch to the replacement listed in the table, then test the outputs on your own tasks. A newer model can respond with a different tone, length or format, which can break code that expects a certain shape of answer.
+- Check cost and speed after the switch, not only quality.
+- Keep the model name in one setting rather than scattered across the code, so the next change takes minutes.
+
+This notice covers the API only. We did not review any changes to the ChatGPT app.
+
+## What we do not know
+
+Several details are not clear from the sources we read:
+
+- **The replacement names are disputed.** One consulting firm's write-up, from Private DevOps, lists different replacements (such as gpt-5.5 and gpt-5.5-pro). OpenAI's own page lists the gpt-6.x names shown above. We followed OpenAI's page, but the mapping can change, so check it before you switch.
+- **What happens to the short names is not settled.** OpenAI's page lists the short names (for example gpt-5) alongside the dated ones. One roundup says the short aliases are removed too. Another outside write-up says some aliases keep working but point to newer models. We could not confirm which is true for each name, so test a real request rather than assume.
+- **Price and performance of the replacements.** The sources we read do not compare the cost or quality of the old and new models for specific jobs.
+- **Other platforms.** The same article from Private DevOps says Azure OpenAI follows a separate retirement schedule. We did not review Azure's own pages.
+
+## Why it matters
+
+AI companies release new models quickly, and the old ones do not stay around for long. Six months of notice is a normal window, but a deadline like this shows how much of the AI software people use is built on something that can be switched off. Teams that keep their model choice easy to change will have a calmer day than teams that hard-coded it.
+
+## Sources
+
+- [OpenAI API deprecations page](https://developers.openai.com/api/docs/deprecations)
+- [Private DevOps: OpenAI retires GPT-5 and o3 snapshots](https://privatedevops.com/news/openai-retires-gpt-5-o3-snapshots-december-2026)
+- [FourWeekMBA: OpenAI shuts off GPT-5, o3 and 4 other API models on Dec. 11](https://fourweekmba.com/ai-openai-shuts-off-gpt-5-o3-and-4-other-api-models-on-dec-11/)
+- [AI Tools Recap: AI News, 11 December 2026](https://aitoolsrecap.com/Blog/ai-news-december-11-2026)""",
+    },
 ]
 
 
