@@ -7,8 +7,8 @@ import os
 from typing import List, Dict
 
 # Maximum number of articles to publish per day (UTC)
-# Configurable via environment variable, defaults to 60 per day
-DAILY_PUBLISHING_CAP: int = int(os.getenv("DAILY_PUBLISHING_CAP", "60"))
+# Configurable via environment variable, defaults to 10 per day
+DAILY_PUBLISHING_CAP: int = int(os.getenv("DAILY_PUBLISHING_CAP", "10"))
 
 # Fixed editorial categories for strict content classification
 FIXED_CATEGORIES: List[str] = [
@@ -35,7 +35,7 @@ CATEGORY_TO_SLUG: Dict[str, str] = {v: k for k, v in CATEGORY_SLUG_MAP.items()}
 
 # Optional category focus to narrow site to 1-2 niches in the future.
 # If empty, all FIXED_CATEGORIES are enabled.
-CATEGORY_FOCUS: List[str] = ["AI & Tech", "Sports", "Entertainment"]
+CATEGORY_FOCUS: List[str] = ["AI & Tech"]
 
 # Canonical byline for all automated news articles
 EDITORIAL_BYLINE: str = "GlobalPulse AI Desk"
@@ -47,9 +47,11 @@ HEADLINE_MAX_LENGTH: int = 60
 META_DESC_MIN_LENGTH: int = 140
 META_DESC_MAX_LENGTH: int = 155
 
-# Article body word count bounds (minimum 220 words for quality gate)
+# Article body word count bounds (minimum 220 words for quality gate; 500-900 for deep research)
 BODY_WORD_COUNT_MIN: int = 220
 BODY_WORD_COUNT_MAX: int = 450
+DEEP_BODY_WORD_COUNT_MIN: int = 500
+DEEP_BODY_WORD_COUNT_MAX: int = 900
 
 # Strictly banned buzzwords, jargon, unsupported adjectives, and generic filler
 BANNED_WORDS: List[str] = [

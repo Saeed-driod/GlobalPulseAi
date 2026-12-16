@@ -4,6 +4,7 @@ import json
 import re
 import urllib.request
 import urllib.error
+import urllib.parse
 from pathlib import Path
 from datetime import datetime, timezone
 from typing import Dict, Any, Optional, List, Tuple, Set
@@ -25,7 +26,9 @@ try:
         META_DESC_MIN_LENGTH,
         META_DESC_MAX_LENGTH,
         BODY_WORD_COUNT_MIN,
-        BODY_WORD_COUNT_MAX
+        BODY_WORD_COUNT_MAX,
+        DEEP_BODY_WORD_COUNT_MIN,
+        DEEP_BODY_WORD_COUNT_MAX
     )
 except (ImportError, ValueError):
     try:
@@ -37,7 +40,9 @@ except (ImportError, ValueError):
             META_DESC_MIN_LENGTH,
             META_DESC_MAX_LENGTH,
             BODY_WORD_COUNT_MIN,
-            BODY_WORD_COUNT_MAX
+            BODY_WORD_COUNT_MAX,
+            DEEP_BODY_WORD_COUNT_MIN,
+            DEEP_BODY_WORD_COUNT_MAX
         )
     except (ImportError, ValueError):
         from backend.editorial_config import (
@@ -48,7 +53,9 @@ except (ImportError, ValueError):
             META_DESC_MIN_LENGTH,
             META_DESC_MAX_LENGTH,
             BODY_WORD_COUNT_MIN,
-            BODY_WORD_COUNT_MAX
+            BODY_WORD_COUNT_MAX,
+            DEEP_BODY_WORD_COUNT_MIN,
+            DEEP_BODY_WORD_COUNT_MAX
         )
 
 try:
@@ -126,8 +133,14 @@ def extract_factual_tokens(text: str) -> Dict[str, Set[str]]:
     # 5. Weekdays
     weekdays = set(w for w in WEEKDAYS if re.search(r'\b' + re.escape(w) + r'\b', lower))
     
-    # 6. Months
-    months = set(w for w in MONTHS if re.search(r'\b' + re.escape(w) + r'\b', lower))
+    # 6. Months (match 'may' and 'march' case-sensitively to avoid English verbs 'may'/'march')
+    months = set()
+    for w in MONTHS:
+        if w in ("may", "march"):
+            if re.search(r'\b' + w.capitalize() + r'\b', text):
+                months.add(w)
+        elif re.search(r'\b' + re.escape(w) + r'\b', lower):
+            months.add(w)
     
     # 7. Sensitive time/fixture phrases
     phrases = set()
@@ -946,6 +959,48 @@ You must rewrite the JSON using ONLY facts, numbers, and scores directly stated 
 # DEEP RESEARCH SYNTHESIZER (Multi-Source Comprehensive Reporting)
 # ==============================================================================
 
+def _is_article_url(url: str) -> bool:
+    """Return True only when url is a valid http(s) article URL (not a bare homepage)."""
+    if not url:
+        return False
+    try:
+        parsed = urllib.parse.urlparse(url.strip())
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            return False
+        path = (parsed.path or "").strip("/")
+        return bool(path)
+    except Exception:
+        return False
+
+
+def _build_clickable_sources_section(source_pack: List[Dict[str, Any]]) -> str:
+    """Build a Markdown ## Sources section with clickable article URLs (never homepages)."""
+    lines = ["## Sources", ""]
+    seen_urls: Set[str] = set()
+    for s in source_pack:
+        url = (s.get("url") or "").strip()
+        if not _is_article_url(url) or url in seen_urls:
+            continue
+        seen_urls.add(url)
+        outlet = (s.get("outlet") or "Primary Source").strip()
+        title = (s.get("title") or outlet).strip().replace("[", "(").replace("]", ")")
+        date_str = (s.get("date") or "Recent").strip()
+        lines.append(f"- [{outlet}: {title} ({date_str})]({url})")
+    if len(lines) == 2:
+        # Fallback if no valid article URL was present
+        for s in source_pack:
+            outlet = (s.get("outlet") or "Wire").strip()
+            date_str = (s.get("date") or "Recent").strip()
+            lines.append(f"- {outlet} ({date_str})")
+    return "\n".join(lines)
+
+
+def _strip_trailing_sources(body: str) -> str:
+    """Remove any trailing Sources: or ## Sources block before appending canonical clickable Sources."""
+    cleaned = re.sub(r"\n+(?:##+\s*Sources\b[\s\S]*|Sources:\s*[^\n]*(?:\n-\s*[^\n]*)*)\s*$", "", body, flags=re.IGNORECASE)
+    return cleaned.strip()
+
+
 def parse_and_format_deep_json(
     data: Dict[str, Any],
     raw_title: str,
@@ -966,7 +1021,8 @@ def parse_and_format_deep_json(
         key_points.append("Reporting corroborated across multiple independent dispatches.")
     key_points = key_points[:3]
 
-    body = sanitize_banned_phrases(data.get("body", "").strip())
+    raw_body = sanitize_banned_phrases(data.get("body", "").strip())
+    main_body = _strip_trailing_sources(raw_body)
     why_it_matters = sanitize_banned_phrases(data.get("why_it_matters", "").strip())
 
     outlets = [s.get("outlet", "Primary Source").strip() for s in source_pack if s.get("outlet")]
@@ -974,14 +1030,10 @@ def parse_and_format_deep_json(
     outlets_str = ", ".join(unique_outlets)[:140]
     main_url = source_pack[0].get("url", "") if source_pack else ""
 
-    sources_items = [f"{s.get('outlet', 'Wire')} ({s.get('date', 'Recent')})" for s in source_pack]
-    default_sources_line = f"Sources: {', '.join(sources_items)}."
+    sources_section = _build_clickable_sources_section(source_pack)
+    body = f"{main_body}\n\n{sources_section}"
 
-    # Ensure Sources line is present at the end of the body
-    if "Sources:" not in body:
-        body = f"{body}\n\n{default_sources_line}"
-
-    first_fact = key_points[0] if key_points else (body.split(".")[0] + ".")
+    first_fact = key_points[0] if key_points else (main_body.split(".")[0] + ".")
     meta_desc = format_first_fact_meta_description(
         candidate=data.get("meta_description", ""),
         first_fact=first_fact,
@@ -989,30 +1041,30 @@ def parse_and_format_deep_json(
         headline=headline
     )
 
-    body_words = len(body.split())
+    body_words = len(main_body.split())
     raw_conf = str(data.get("confidence", "full")).strip().lower()
     sources_agree = data.get("sources_agree", True)
 
-    # Deep research requirements: at least 2 sources, sources agree, and >= 300 words
-    if raw_conf != "full" or body_words < 300 or len(source_pack) < 2 or not sources_agree:
+    # Deep research requirements: >= 2 distinct outlets, >= 2 sources with valid article URLs,
+    # and body >= DEEP_BODY_WORD_COUNT_MIN (500 words) without padding
+    valid_url_count = sum(1 for s in source_pack if _is_article_url(s.get("url", "")))
+    if (
+        raw_conf != "full"
+        or body_words < DEEP_BODY_WORD_COUNT_MIN
+        or len(unique_outlets) < 2
+        or valid_url_count < 2
+        or not sources_agree
+    ):
         confidence = "thin"
     else:
         confidence = "full"
 
-    # Assemble full content: place Analysis section before the concluding Sources line
-    if "Sources:" in body:
-        parts = body.rsplit("Sources:", 1)
-        main_body = parts[0].strip()
-        sources_line = "Sources:" + parts[1].strip()
-        if why_it_matters:
-            full_content = f"{main_body}\n\n### Why It Matters (Analysis)\n\n{why_it_matters}\n\n{sources_line}"
-        else:
-            full_content = f"{main_body}\n\n{sources_line}"
+    # Assemble full content; avoid duplicating What It Means if already present in body
+    has_what_it_means = bool(re.search(r"^###?\s+What It Means\b", main_body, re.IGNORECASE | re.MULTILINE))
+    if why_it_matters and not has_what_it_means:
+        full_content = f"{main_body}\n\n### What It Means\n\n{why_it_matters}\n\n{sources_section}"
     else:
         full_content = body
-        if why_it_matters:
-            full_content += f"\n\n### Why It Matters (Analysis)\n\n{why_it_matters}"
-        full_content += f"\n\n{default_sources_line}"
 
     summary_bullets = "\n".join(f"• {kp}" for kp in key_points)
 
@@ -1044,7 +1096,66 @@ def parse_and_format_deep_json(
         "sources_count": len(source_pack),
         "outlets": unique_outlets,
         "word_count": body_words,
+        "second_check_passed": False,
     }
+
+
+def verify_deep_article_with_gemini(
+    article_dict: Dict[str, Any],
+    combined_sources_str: str,
+    unique_outlets: List[str],
+    api_key: str,
+) -> Tuple[bool, str]:
+    """
+    Second Gemini verification pass before publishing:
+    1. Every factual claim, number, date, quote, Background, and What It Means statement
+       must match the SOURCE PACK.
+    2. The article must genuinely synthesize >= 2 distinct outlets (not rewrite a single source).
+    """
+    if len(unique_outlets) < 2:
+        return False, "Fewer than 2 distinct outlets in source pack."
+
+    verify_prompt = f"""You are a strict fact-checking editor auditing a draft news article before publication.
+
+OUTLETS IN SOURCE PACK: {', '.join(unique_outlets)}
+
+SOURCE PACK:
+\"\"\"{combined_sources_str}\"\"\"
+
+DRAFT ARTICLE:
+Headline: {article_dict.get('title', '')}
+Meta Description: {article_dict.get('meta_description', '')}
+Body:
+\"\"\"{article_dict.get('content', '')}\"\"\"
+
+AUDIT CRITERIA:
+1. claims_match_sources: Does EVERY factual claim, number, date, name, quote, Background statement, and What It Means statement match facts directly stated in the SOURCE PACK (no invented facts, no outside assumptions)?
+2. multi_source_synthesis: Does the article genuinely synthesize and compare at least 2 distinct outlets from the SOURCE PACK, rather than rewriting just one source?
+
+Return JSON ONLY:
+{{
+  "claims_match_sources": true or false,
+  "multi_source_synthesis": true or false,
+  "passed": true only if BOTH claims_match_sources and multi_source_synthesis are true, otherwise false,
+  "issues": ["brief description of any unsupported claim or single-source rewrite issue, or empty list"]
+}}"""
+
+    raw_resp, err = call_gemini_api(verify_prompt, api_key)
+    if err or not raw_resp:
+        return False, f"Second Gemini check unavailable: {err or 'empty response'}"
+
+    cleaned = clean_json_text(raw_resp)
+    try:
+        vdata = json.loads(cleaned, strict=False)
+    except Exception:
+        return False, "Second Gemini check returned invalid JSON"
+
+    claims_ok = bool(vdata.get("claims_match_sources"))
+    multi_ok = bool(vdata.get("multi_source_synthesis"))
+    passed = bool(vdata.get("passed")) and claims_ok and multi_ok
+    issues = vdata.get("issues") or []
+    reason = "; ".join(str(x) for x in issues[:3]) if issues else "Failed second Gemini audit"
+    return passed, ("" if passed else reason)
 
 
 def process_deep_research_news(
@@ -1122,17 +1233,19 @@ Rules for trending search terms:
 You have been provided with a SOURCE PACK containing verified reports from multiple news outlets.
 
 STRICT EDITORIAL REQUIREMENTS:
-1. WORD COUNT: The article body MUST contain between 300 and 700 words (do not write under 300 words). Thoroughly explain the background, timelines, factual numbers, and corroborated statements from the sources.
-2. STRUCTURE: Write comprehensive, well-developed paragraphs for each section (approximately 100 to 180 words each) using these exact Markdown headings:
+1. WORD COUNT & NO PADDING: The article body MUST be between {DEEP_BODY_WORD_COUNT_MIN} and {DEEP_BODY_WORD_COUNT_MAX} words. However, if the SOURCE PACK lacks enough verified facts for {DEEP_BODY_WORD_COUNT_MIN} genuine words, NEVER pad, repeat yourself, or invent filler—return "confidence": "thin" instead.
+2. REQUIRED STRUCTURE: Organize the body using these exact Markdown headings in order:
    ### What Happened
    ### Key Details
+   ### Background
+   ### What It Means
    ### What We Don't Know Yet
-3. FACTUAL GROUNDING: Use ONLY facts, figures, dates, and statements present in the SOURCE PACK. Never invent anything. Paraphrase everything in our own words; NEVER copy sentences directly.
-4. QUOTES: At most ONE short direct quote (under 15 words) in quotation marks, strictly attributed to the named speaker.
-5. DISAGREEMENTS & GAPS: When sources disagree or are silent on an aspect, state that explicitly instead of guessing or speculating.
-6. HEADLINE: Maximum 60 characters. Place the main subject (product, person, company, or event) first. Clear, plain English, zero clickbait.
-7. SOURCES LINE: The very last line of the body MUST be a single line starting with "Sources: " listing the outlets and dates used (e.g. "{default_sources_line}").
-8. CONFIDENCE: Set confidence to "full" ONLY if at least 2 sources in the source pack agree on the core facts and the body contains at least 300 words. If sources conflict unresolvably, fewer than 2 sources agree, or facts are insufficient for 300 words, set confidence to "thin".
+3. STRICT GROUNDING FOR BACKGROUND & WHAT IT MEANS: Both "### Background" and "### What It Means" MUST rely ONLY on facts, timelines, numbers, and implications explicitly reported in the SOURCE PACK. Never add outside knowledge, speculation, or generic commentary.
+4. CROSS-SOURCE COMPARISON: Explicitly compare the outlets in the SOURCE PACK against each other—state clearly where the sources agree and where they differ in figures, framing, timing, or details.
+5. COMPARISON TABLE: Whenever the SOURCE PACK contains comparable data (such as product specs, pricing, benchmarks, timelines, model versions, or differing figures across outlets), include a clean Markdown comparison table (`| ... | ... |`).
+6. PARAPHRASING & QUOTES: Paraphrase everything in your own words; NEVER copy sentences directly. At most ONE short direct quote (under 15 words) in quotation marks, strictly attributed to the named speaker.
+7. HEADLINE: Maximum 60 characters. Place the main subject (product, person, company, or event) first. Clear, plain English, zero clickbait.
+8. CONFIDENCE: Set confidence to "full" ONLY if at least 2 distinct outlets in the source pack agree on the core facts, the body is between {DEEP_BODY_WORD_COUNT_MIN} and {DEEP_BODY_WORD_COUNT_MAX} words without padding, and every claim is grounded in the SOURCE PACK. Otherwise set confidence to "thin".
 9. FORBIDDEN ADJECTIVES & BUZZWORDS: Never use unsupported adjectives like 'brilliant', 'crucial', 'major', 'dominant', 'stunning', 'historic' unless directly quoting. Banned words: tier-1, neural, dossier, telemetry, high-stakes, landmark, intelligence report, synthesized.
 {trending_prompt_block}
 Fixed categories list: {fixed_categories_str}
@@ -1151,10 +1264,10 @@ Return JSON:
     "concrete fact 2 corroborated by sources",
     "concrete fact 3 corroborated by sources"
   ],
-  "body": "300 to 700 words with sections (### What Happened, ### Key Details, ### What We Don't Know Yet), ending with the Sources line",
-  "why_it_matters": "2-3 sentences of analysis based strictly on the reported facts",
+  "body": "{DEEP_BODY_WORD_COUNT_MIN} to {DEEP_BODY_WORD_COUNT_MAX} words with exact sections (### What Happened, ### Key Details, ### Background, ### What It Means, ### What We Don't Know Yet), cross-source comparison, and a Markdown table where data exists",
+  "why_it_matters": "",
   "sources_agree": true,
-  "confidence": "\"full\" only if at least 2 sources agree on core facts and body is 300-700 words; otherwise \"thin\""
+  "confidence": "\"full\" only if >= 2 distinct outlets agree on core facts and body is {DEEP_BODY_WORD_COUNT_MIN}-{DEEP_BODY_WORD_COUNT_MAX} words without padding; otherwise \"thin\""
 }}"""
 
     if gemini_api_key:
@@ -1195,8 +1308,7 @@ Your previous output invented the following numbers, scores, dates, weekdays, or
 
 You must rewrite the JSON using ONLY facts, numbers, and scores directly confirmed in the SOURCE PACK.
 - Never invent weekdays, months, dates, points, or scores unless explicitly written in the SOURCE PACK.
-- Keep body between 300 and 700 words, structured into ### What Happened, ### Key Details, ### What We Don't Know Yet.
-- End with the Sources: line.
+- Keep body between {DEEP_BODY_WORD_COUNT_MIN} and {DEEP_BODY_WORD_COUNT_MAX} words, structured into ### What Happened, ### Key Details, ### Background, ### What It Means, ### What We Don't Know Yet (or set confidence to "thin" if facts are insufficient).
 - If a detail is not in the source text, omit it completely."""
 
                         retry_raw, retry_err = call_gemini_api(correction_prompt, gemini_api_key)
@@ -1220,20 +1332,40 @@ You must rewrite the JSON using ONLY facts, numbers, and scores directly confirm
                                 )
                                 retry_valid, retry_unverified = verify_output_facts(formatted_retry, combined_source_text)
 
-                                if retry_valid and formatted_retry["word_count"] >= 300 and len(source_pack) >= 2:
-                                    print("[Deep Research] Fact Check Passed on Retry.")
+                                if retry_valid and formatted_retry["word_count"] >= DEEP_BODY_WORD_COUNT_MIN and len(unique_outlets) >= 2 and formatted_retry["confidence"] == "full":
+                                    print("[Deep Research] Fact Check Passed on Retry. Running second Gemini audit...")
+                                    sec_ok, sec_reason = verify_deep_article_with_gemini(
+                                        formatted_retry, combined_sources_str, unique_outlets, gemini_api_key
+                                    )
+                                    formatted_retry["second_check_passed"] = sec_ok
+                                    if not sec_ok:
+                                        print(f"[Deep Research] Second Gemini audit FAILED on retry: {sec_reason}")
+                                        formatted_retry["confidence"] = "thin"
+                                        formatted_retry["gemini_error"] = f"Second Gemini audit failed: {sec_reason}"
+                                    else:
+                                        formatted_retry["gemini_error"] = None
                                     formatted_retry["generation_path"] = "gemini"
-                                    formatted_retry["gemini_error"] = None
                                     formatted_retry["trending_term_used"] = extract_used_trending_term(formatted_retry, trending_in_source)
                                     return formatted_retry
                                 else:
                                     print(f"[Deep Research] Still unverified on retry: {retry_unverified} (words: {formatted_retry['word_count']}). Marking confidence 'thin'.")
                                     formatted_retry["generation_path"] = "gemini"
                                     formatted_retry["confidence"] = "thin"
+                                    formatted_retry["second_check_passed"] = False
                                     formatted_retry["gemini_error"] = f"Failed factual verification on retry: {', '.join(retry_unverified)}"
                                     formatted_retry["trending_term_used"] = extract_used_trending_term(formatted_retry, trending_in_source)
                                     return formatted_retry
                     else:
+                        if formatted["confidence"] == "full" and formatted["word_count"] >= DEEP_BODY_WORD_COUNT_MIN and len(unique_outlets) >= 2:
+                            print("[Deep Research] Running second Gemini verification audit...")
+                            sec_ok, sec_reason = verify_deep_article_with_gemini(
+                                formatted, combined_sources_str, unique_outlets, gemini_api_key
+                            )
+                            formatted["second_check_passed"] = sec_ok
+                            if not sec_ok:
+                                print(f"[Deep Research] Second Gemini audit FAILED: {sec_reason}")
+                                formatted["confidence"] = "thin"
+                                formatted["gemini_error"] = f"Second Gemini audit failed: {sec_reason}"
                         formatted["trending_term_used"] = extract_used_trending_term(formatted, trending_in_source)
                         return formatted
         except Exception as e:
@@ -1263,4 +1395,5 @@ You must rewrite the JSON using ONLY facts, numbers, and scores directly confirm
         "sources_count": len(source_pack),
         "outlets": unique_outlets,
         "word_count": 0,
+        "second_check_passed": False,
     }

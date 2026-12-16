@@ -133,9 +133,9 @@ def start_scheduler() -> BackgroundScheduler:
         print("[Scheduler] Another worker process holds the scheduler lock. Skipping initialization in this process.")
         return None
 
-    # Configure interval (default: 15 minutes)
+    # Configure interval (default: 150 minutes)
     interval_hours = os.getenv("AUTO_PIPELINE_INTERVAL_HOURS")
-    interval_minutes = os.getenv("AUTO_PIPELINE_INTERVAL_MINUTES", "15")
+    interval_minutes = os.getenv("AUTO_PIPELINE_INTERVAL_MINUTES", "150")
 
     scheduler = BackgroundScheduler(daemon=True)
 
@@ -243,7 +243,7 @@ def get_scheduler_status() -> Dict[str, Any]:
             brief_next_run = brief_job.next_run_time.isoformat()
 
     interval_hours = float(os.getenv("AUTO_PIPELINE_INTERVAL_HOURS")) if os.getenv("AUTO_PIPELINE_INTERVAL_HOURS") else None
-    interval_minutes = float(os.getenv("AUTO_PIPELINE_INTERVAL_MINUTES", "15"))
+    interval_minutes = float(os.getenv("AUTO_PIPELINE_INTERVAL_MINUTES", "150"))
 
     return {
         "is_running": is_running,

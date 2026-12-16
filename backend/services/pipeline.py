@@ -14,45 +14,54 @@ try:
     from ..database import get_db, SessionLocal
     from ..models import Article, ArticleStatus
     from .scraper import fetch_breaking_rss_news
-    from .ai_service import process_raw_news, get_gemini_cooldown_remaining, process_deep_research_news
+    from .ai_service import get_gemini_cooldown_remaining, process_deep_research_news, normalize_category
     from .research import (
         build_source_pack, can_do_deep_research_today, record_deep_research_done,
-        get_skipped_robots_count, reset_skipped_robots_count, fetch_article_page
+        get_skipped_robots_count, reset_skipped_robots_count
     )
     from .video_generator import compose_short_video, compose_video
     from .youtube_uploader import upload_short_to_youtube, upload_long_video_to_youtube
     from .youtube_quota import can_post_now, record_youtube_upload
     from .trends import get_trending_terms
-    from ..editorial_config import DAILY_PUBLISHING_CAP, CATEGORY_FOCUS, EDITORIAL_BYLINE, SENSITIVE_BLOCK_TERMS
+    from ..editorial_config import (
+        DAILY_PUBLISHING_CAP, CATEGORY_FOCUS, EDITORIAL_BYLINE, SENSITIVE_BLOCK_TERMS,
+        DEEP_BODY_WORD_COUNT_MIN, DEEP_BODY_WORD_COUNT_MAX
+    )
 except (ImportError, ValueError):
     try:
         from database import get_db, SessionLocal
         from models import Article, ArticleStatus
         from services.scraper import fetch_breaking_rss_news
-        from services.ai_service import process_raw_news, get_gemini_cooldown_remaining, process_deep_research_news
+        from services.ai_service import get_gemini_cooldown_remaining, process_deep_research_news, normalize_category
         from services.research import (
             build_source_pack, can_do_deep_research_today, record_deep_research_done,
-            get_skipped_robots_count, reset_skipped_robots_count, fetch_article_page
+            get_skipped_robots_count, reset_skipped_robots_count
         )
         from services.video_generator import compose_short_video, compose_video
         from services.youtube_uploader import upload_short_to_youtube, upload_long_video_to_youtube
         from services.youtube_quota import can_post_now, record_youtube_upload
         from services.trends import get_trending_terms
-        from editorial_config import DAILY_PUBLISHING_CAP, CATEGORY_FOCUS, EDITORIAL_BYLINE, SENSITIVE_BLOCK_TERMS
+        from editorial_config import (
+            DAILY_PUBLISHING_CAP, CATEGORY_FOCUS, EDITORIAL_BYLINE, SENSITIVE_BLOCK_TERMS,
+            DEEP_BODY_WORD_COUNT_MIN, DEEP_BODY_WORD_COUNT_MAX
+        )
     except (ImportError, ValueError):
         from backend.database import get_db, SessionLocal
         from backend.models import Article, ArticleStatus
         from backend.services.scraper import fetch_breaking_rss_news
-        from backend.services.ai_service import process_raw_news, get_gemini_cooldown_remaining, process_deep_research_news
+        from backend.services.ai_service import get_gemini_cooldown_remaining, process_deep_research_news, normalize_category
         from backend.services.research import (
             build_source_pack, can_do_deep_research_today, record_deep_research_done,
-            get_skipped_robots_count, reset_skipped_robots_count, fetch_article_page
+            get_skipped_robots_count, reset_skipped_robots_count
         )
         from backend.services.video_generator import compose_short_video, compose_video
         from backend.services.youtube_uploader import upload_short_to_youtube, upload_long_video_to_youtube
         from backend.services.youtube_quota import can_post_now, record_youtube_upload
         from backend.services.trends import get_trending_terms
-        from backend.editorial_config import DAILY_PUBLISHING_CAP, CATEGORY_FOCUS, EDITORIAL_BYLINE, SENSITIVE_BLOCK_TERMS
+        from backend.editorial_config import (
+            DAILY_PUBLISHING_CAP, CATEGORY_FOCUS, EDITORIAL_BYLINE, SENSITIVE_BLOCK_TERMS,
+            DEEP_BODY_WORD_COUNT_MIN, DEEP_BODY_WORD_COUNT_MAX
+        )
 
 
 def slugify(text: str) -> str:
@@ -308,7 +317,8 @@ def run_full_automation_pipeline(limit: int = 1, db: Optional[Session] = None, v
     try:
         # Step 1: Fetch Breaking News from Global RSS Wires
         print("\n[Step 1/5] Fetching breaking stories from RSS feeds...")
-        raw_items = fetch_breaking_rss_news(limit=max(limit * 5, 15))
+        focus_cat = CATEGORY_FOCUS[0] if len(CATEGORY_FOCUS) == 1 else None
+        raw_items = fetch_breaking_rss_news(limit=max(limit * 10, 40), target_category=focus_cat)
         fetched_count = len(raw_items) if raw_items else 0
         if not raw_items:
             print("[Master Pipeline] No raw items fetched from RSS feeds.")
@@ -427,63 +437,51 @@ def run_full_automation_pipeline(limit: int = 1, db: Optional[Session] = None, v
             is_deep = False
 
             try:
-                # Check eligibility for Deep Research mode (max 4 per run, within daily cap)
-                is_deep_eligible = (
-                    deep_stories_run_count < 4
-                    and can_do_deep_research_today()
-                )
-
-                source_pack = []
-                if is_deep_eligible:
-                    print(f"\n[Deep Research] Candidate eligible. Building multi-source pack: '{item['raw_title'][:60]}...'")
-                    try:
-                        source_pack = build_source_pack(candidate=item, all_raw_items=raw_items, trending_terms=trending_terms)
-                    except Exception as sp_err:
-                        print(f"[Deep Research Error] Failed building source pack: {sp_err}")
-                        source_pack = []
-
-                if is_deep_eligible and len(source_pack) >= 2:
-                    deep_stories_run_count += 1
-                    deep_stories_tried += 1
-                    is_deep = True
-                    outlets_preview = [s.get("outlet") for s in source_pack]
-                    print(f"[Deep Research] Sourced {len(source_pack)} outlets for deep dive: {outlets_preview}. Synthesizing with Gemini (300-700 words)...")
-                    ai_data = process_deep_research_news(
-                        raw_title=item["raw_title"],
-                        source_pack=source_pack,
-                        suggested_category=item.get("suggested_category", "AI & Tech"),
-                        raw_image_url=item.get("raw_image_url"),
-                        trending_terms=trending_terms
-                    )
-                else:
-                    if is_deep_eligible:
-                        print(f"[Deep Research] Insufficient corroborating sources ({len(source_pack)} found). Falling back to standard short flow.")
-
-                    # Pre-Gemini check: source text must have at least 800 characters (RSS summary + fetched page text)
-                    source_url = item.get("source_url", "")
-                    rss_summary = (item.get("raw_summary") or "").strip()
-                    page_text = (fetch_article_page(source_url) or "").strip() if source_url else ""
-
-                    if page_text:
-                        combined_source_text = f"{rss_summary}\n\n{page_text}".strip()
-                    else:
-                        combined_source_text = rss_summary
-
-                    total_source_len = len(combined_source_text)
-                    if total_source_len < 800:
-                        print(f"[Master Pipeline] skipped_thin_source: Article '{item.get('raw_title', '')[:50]}' source text too short ({total_source_len} chars < 800). Skipping without Gemini call.")
-                        record_rejected_story(source_url, item.get("raw_title", ""), reason="skipped_thin_source")
+                # Pre-filter by CATEGORY_FOCUS before building source packs or calling Gemini
+                if CATEGORY_FOCUS and item.get("suggested_category"):
+                    if normalize_category(item.get("suggested_category")) not in CATEGORY_FOCUS:
                         continue
 
-                    print(f"\n[Step 2/5] Synthesizing with Gemini AI: '{item['raw_title'][:60]}...' (source: {total_source_len} chars)")
-                    ai_data = process_raw_news(
-                        raw_title=item["raw_title"],
-                        raw_summary=combined_source_text,
-                        source_name=item["source_name"],
-                        suggested_category=item.get("suggested_category"),
-                        source_url=source_url,
-                        raw_image_url=item.get("raw_image_url")
+                # Deep-research-only flow: single-source rewriting is disabled
+                if not can_do_deep_research_today():
+                    print("[Deep Research] Daily deep research cap reached. Stopping pipeline run.")
+                    break
+
+                source_pack = []
+                print(f"\n[Deep Research] Building multi-source pack: '{item['raw_title'][:60]}...'")
+                try:
+                    source_pack = build_source_pack(candidate=item, all_raw_items=raw_items, trending_terms=trending_terms)
+                except Exception as sp_err:
+                    print(f"[Deep Research Error] Failed building source pack: {sp_err}")
+                    source_pack = []
+
+                distinct_outlets = {
+                    (s.get("outlet") or "").strip().lower()
+                    for s in source_pack
+                    if (s.get("outlet") or "").strip()
+                }
+                if len(source_pack) < 2 or len(distinct_outlets) < 2:
+                    print(
+                        f"[Deep Research] Insufficient corroborating outlets ({len(distinct_outlets)} distinct outlet(s) found, need >= 2). "
+                        f"Single-source flow is disabled; skipping."
                     )
+                    continue
+
+                deep_stories_run_count += 1
+                deep_stories_tried += 1
+                is_deep = True
+                outlets_preview = [s.get("outlet") for s in source_pack]
+                print(
+                    f"[Deep Research] Sourced {len(source_pack)} items across {len(distinct_outlets)} outlets: {outlets_preview}. "
+                    f"Synthesizing with Gemini ({DEEP_BODY_WORD_COUNT_MIN}-{DEEP_BODY_WORD_COUNT_MAX} words)..."
+                )
+                ai_data = process_deep_research_news(
+                    raw_title=item["raw_title"],
+                    source_pack=source_pack,
+                    suggested_category=item.get("suggested_category", "AI & Tech"),
+                    raw_image_url=item.get("raw_image_url"),
+                    trending_terms=trending_terms
+                )
 
                 is_deep = bool(ai_data.get("is_deep_research", is_deep))
                 sources_count = ai_data.get("sources_count", 1)
@@ -507,12 +505,12 @@ def run_full_automation_pipeline(limit: int = 1, db: Optional[Session] = None, v
 
                 is_genuine_gemini = (gen_path == "gemini" and not gem_err)
 
-                # Quality Gate 1: Check confidence and body word count
-                # Deep research requires confidence == "full" and body_words >= 300
-                # Standard short flow requires confidence == "full" and body_words >= 220
+                # Quality Gate 1: Deep research requires confidence == "full", second Gemini verification passed,
+                # and body_words >= DEEP_BODY_WORD_COUNT_MIN (500)
                 confidence = str(ai_data.get("confidence") or "").strip().lower()
-                min_required_words = 300 if is_deep else 220
-                if confidence != "full" or body_words < min_required_words:
+                min_required_words = DEEP_BODY_WORD_COUNT_MIN if is_deep else 220
+                second_ok = bool(ai_data.get("second_check_passed", False)) if is_deep else True
+                if not is_deep or confidence != "full" or body_words < min_required_words or not second_ok:
                     if body_words <= 1:
                         reason = "rejected: empty/invalid Gemini output"
                     elif body_words < min_required_words:
@@ -619,7 +617,7 @@ def run_full_automation_pipeline(limit: int = 1, db: Optional[Session] = None, v
                     youtube_script=ai_data.get("youtube_script"),
                     author_name=ai_data.get("author_name") or EDITORIAL_BYLINE,
                     status=ArticleStatus.PUBLISHED.value,
-                    is_noindex=not (is_deep and body_words >= 300),
+                    is_noindex=not (is_deep and body_words >= DEEP_BODY_WORD_COUNT_MIN),
                     published_at=datetime.now(timezone.utc),
                     views=0,
                     created_at=datetime.now(timezone.utc)
