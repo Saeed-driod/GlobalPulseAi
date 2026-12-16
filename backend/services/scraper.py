@@ -142,7 +142,7 @@ def fetch_breaking_rss_news(
         active_feeds = [f for f in RSS_FEEDS if f["category"].lower() == clean_cat.lower()]
         if not active_feeds:
             active_feeds = RSS_FEEDS
-        per_feed_limit = 8 if limit >= 30 else 3
+        per_feed_limit = 15 if limit >= 30 else 3
     else:
         # Balanced category interleaving: Group feeds by category
         cat_map: Dict[str, List[Dict[str, str]]] = {cat: [] for cat in ALL_CATEGORIES}

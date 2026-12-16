@@ -50,7 +50,7 @@ META_DESC_MAX_LENGTH: int = 155
 # Article body word count bounds (minimum 220 words for quality gate; 500-900 for deep research)
 BODY_WORD_COUNT_MIN: int = 220
 BODY_WORD_COUNT_MAX: int = 450
-DEEP_BODY_WORD_COUNT_MIN: int = 500
+DEEP_BODY_WORD_COUNT_MIN: int = 400
 DEEP_BODY_WORD_COUNT_MAX: int = 900
 
 # Strictly banned buzzwords, jargon, unsupported adjectives, and generic filler
@@ -113,6 +113,8 @@ SENSITIVE_BLOCK_TERMS: List[str] = [
     "affair",
     "affairs",
     "scandal",
+    "personal life",
+    "personal conduct",
     "accused of",
     "allegations",
     "alleged abuse",

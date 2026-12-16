@@ -305,8 +305,29 @@ def extract_proper_nouns(text: str) -> set:
     return {w for w in words if w.lower() not in STOPWORDS and len(w) > 2}
 
 
-def score_story_similarity(candidate_title: str, other_title: str, candidate_trending: List[str]) -> int:
-    """Scores how likely other_title is reporting on the same event as candidate_title."""
+GENERIC_ENTITY_AND_FILLER_WORDS = {
+    "google", "nvidia", "openai", "anthropic", "meta", "microsoft", "apple", "amazon",
+    "tesla", "intel", "amd", "samsung", "lg", "sony", "adobe", "netflix", "spotify",
+    "tech", "model", "models", "app", "apps", "new", "deal", "launch", "launches",
+    "launched", "announce", "announces", "announced", "release", "releases", "released",
+    "report", "reports", "reported", "update", "updates", "updated", "feature", "features",
+    "chip", "chips", "company", "companies", "user", "users", "make", "makes", "made",
+    "available", "free", "first", "latest", "now", "today", "says", "said",
+}
+
+
+def score_story_similarity(
+    candidate_title: str,
+    other_title: str,
+    candidate_trending: List[str],
+    candidate_summary: str = "",
+    other_summary: str = "",
+) -> int:
+    """
+    Scores how likely other_title is reporting on the exact same event as candidate_title.
+    Sharing only a company/brand name is NOT sufficient; requires >= 2 event-specific shared words
+    in the title, OR >= 1 event-specific shared word in the title plus >= 4 in title+summary.
+    """
     cand_lower = candidate_title.lower()
     other_lower = other_title.lower()
 
@@ -317,21 +338,29 @@ def score_story_similarity(candidate_title: str, other_title: str, candidate_tre
         return 0
 
     shared_words = cand_words & other_words
-    score = len(shared_words) * 3
+    event_shared_words = shared_words - GENERIC_ENTITY_AND_FILLER_WORDS
+    jaccard = len(shared_words) / max(1, len(cand_words | other_words))
 
-    # Proper noun overlap bonus
-    cand_nouns = extract_proper_nouns(candidate_title)
-    other_nouns = extract_proper_nouns(other_title)
+    title_match = (len(event_shared_words) >= 2) and not (len(event_shared_words) == 2 and jaccard < 0.20)
+
+    combined_event_shared = event_shared_words
+    if not title_match and len(event_shared_words) >= 1 and candidate_summary and other_summary:
+        c_all = set(re.findall(r'\b[a-zA-Z0-9]{3,}\b', f"{cand_lower} {candidate_summary.lower()}")) - STOPWORDS
+        o_all = set(re.findall(r'\b[a-zA-Z0-9]{3,}\b', f"{other_lower} {other_summary.lower()}")) - STOPWORDS
+        combined_event_shared = (c_all & o_all) - GENERIC_ENTITY_AND_FILLER_WORDS
+        if len(combined_event_shared) < 4:
+            return 0
+    elif not title_match:
+        return 0
+
+    score = len(combined_event_shared) * 4 + len(shared_words) * 2
+
+    # Proper noun overlap bonus (excluding generic company names)
+    cand_nouns = {w for w in extract_proper_nouns(candidate_title) if w.lower() not in GENERIC_ENTITY_AND_FILLER_WORDS}
+    other_nouns = {w for w in extract_proper_nouns(other_title) if w.lower() not in GENERIC_ENTITY_AND_FILLER_WORDS}
     shared_nouns = cand_nouns & other_nouns
     score += len(shared_nouns) * 5
 
-    # Trending term match bonus
-    for term in candidate_trending:
-        if len(term) >= 3 and term.lower() in cand_lower and term.lower() in other_lower:
-            score += 10
-
-    # Jaccard word similarity
-    jaccard = len(shared_words) / max(1, len(cand_words | other_words))
     if jaccard >= 0.25:
         score += int(jaccard * 10)
 
@@ -388,7 +417,13 @@ def build_source_pack(
         if i_netloc and i_netloc == candidate_netloc:
             continue
 
-        score = score_story_similarity(cand_title, i_title, active_trending)
+        score = score_story_similarity(
+            cand_title,
+            i_title,
+            active_trending,
+            candidate_summary=candidate.get("raw_summary") or "",
+            other_summary=item.get("raw_summary") or "",
+        )
         if score >= 8:
             matched_candidates.append((score, item))
 

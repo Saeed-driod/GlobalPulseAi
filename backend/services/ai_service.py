@@ -1100,6 +1100,22 @@ def parse_and_format_deep_json(
     }
 
 
+def _has_placeholder_table_cells(markdown_text: str) -> Optional[str]:
+    """Return offending placeholder cell text if any Markdown table contains unverified filler values."""
+    bad_cells = {"standard", "not specified", "n/a", "unknown", "tbd", "none", "unspecified", "-"}
+    for line in markdown_text.splitlines():
+        s = line.strip()
+        if not (s.startswith("|") and s.endswith("|")):
+            continue
+        if re.match(r"^\|[\s:\-|]+\|$", s):
+            continue
+        cells = [c.strip() for c in s.strip("|").split("|")]
+        for cell in cells:
+            if cell.lower() in bad_cells:
+                return cell
+    return None
+
+
 def verify_deep_article_with_gemini(
     article_dict: Dict[str, Any],
     combined_sources_str: str,
@@ -1108,12 +1124,19 @@ def verify_deep_article_with_gemini(
 ) -> Tuple[bool, str]:
     """
     Second Gemini verification pass before publishing:
-    1. Every factual claim, number, date, quote, Background, and What It Means statement
-       must match the SOURCE PACK.
-    2. The article must genuinely synthesize >= 2 distinct outlets (not rewrite a single source).
+    1. Every factual claim AND every cell in any Markdown table must be backed by a source sentence.
+    2. All cited sources must belong to the same event (>= 2 distinct outlets).
+    3. No unattributed speculation ('suggests', 'industry expectations', 'analysts suggest', etc.)
+       unless a named source in the SOURCE PACK explicitly stated it.
+    4. No placeholder table cells ('Standard', 'Not specified', 'N/A', 'Unknown', 'TBD').
     """
     if len(unique_outlets) < 2:
         return False, "Fewer than 2 distinct outlets in source pack."
+
+    content = article_dict.get("content", "")
+    bad_cell = _has_placeholder_table_cells(content)
+    if bad_cell:
+        return False, f"Markdown table contains unverified placeholder cell '{bad_cell}'."
 
     verify_prompt = f"""You are a strict fact-checking editor auditing a draft news article before publication.
 
@@ -1126,18 +1149,25 @@ DRAFT ARTICLE:
 Headline: {article_dict.get('title', '')}
 Meta Description: {article_dict.get('meta_description', '')}
 Body:
-\"\"\"{article_dict.get('content', '')}\"\"\"
+\"\"\"{content}\"\"\"
 
-AUDIT CRITERIA:
-1. claims_match_sources: Does EVERY factual claim, number, date, name, quote, Background statement, and What It Means statement match facts directly stated in the SOURCE PACK (no invented facts, no outside assumptions)?
-2. multi_source_synthesis: Does the article genuinely synthesize and compare at least 2 distinct outlets from the SOURCE PACK, rather than rewriting just one source?
+AUDIT CRITERIA (ALL MUST PASS):
+1. same_event_only: Do the sources used in the article cover the EXACT same news event (not two unrelated stories that merely mention the same company)?
+2. claims_and_table_match_sources: For EVERY factual claim, number, date, quote, Background statement, What It Means statement, AND EVERY SINGLE CELL in any Markdown table, can you quote the exact supporting sentence from the SOURCE PACK? If ANY claim or table cell is missing from the SOURCE PACK, fail!
+3. no_unattributed_speculation: Does the article avoid phrases like "suggests", "industry expectations", "analysts suggest", "could mean", or "likely" unless a named person/organization in the SOURCE PACK explicitly said it and is attributed by name?
+4. multi_source_synthesis: Does the article genuinely synthesize >= 2 distinct outlets from the SOURCE PACK rather than rewriting a single source?
 
 Return JSON ONLY:
 {{
-  "claims_match_sources": true or false,
+  "same_event_only": true or false,
+  "claims_and_table_match_sources": true or false,
+  "no_unattributed_speculation": true or false,
   "multi_source_synthesis": true or false,
-  "passed": true only if BOTH claims_match_sources and multi_source_synthesis are true, otherwise false,
-  "issues": ["brief description of any unsupported claim or single-source rewrite issue, or empty list"]
+  "evidence": [
+    {{"claim_or_table_cell": "key claim or table cell", "source_sentence": "verbatim sentence from SOURCE PACK"}}
+  ],
+  "unsupported": ["any claim, table cell, or unattributed speculation without an exact source sentence"],
+  "passed": true ONLY if ALL FOUR booleans above are true AND unsupported is empty, otherwise false
 }}"""
 
     raw_resp, err = call_gemini_api(verify_prompt, api_key)
@@ -1150,11 +1180,13 @@ Return JSON ONLY:
     except Exception:
         return False, "Second Gemini check returned invalid JSON"
 
-    claims_ok = bool(vdata.get("claims_match_sources"))
+    same_ok = bool(vdata.get("same_event_only"))
+    claims_ok = bool(vdata.get("claims_and_table_match_sources"))
+    spec_ok = bool(vdata.get("no_unattributed_speculation"))
     multi_ok = bool(vdata.get("multi_source_synthesis"))
-    passed = bool(vdata.get("passed")) and claims_ok and multi_ok
-    issues = vdata.get("issues") or []
-    reason = "; ".join(str(x) for x in issues[:3]) if issues else "Failed second Gemini audit"
+    unsupported = vdata.get("unsupported") or []
+    passed = bool(vdata.get("passed")) and same_ok and claims_ok and spec_ok and multi_ok and len(unsupported) == 0
+    reason = "; ".join(str(x) for x in unsupported[:3]) if unsupported else "Failed second Gemini audit"
     return passed, ("" if passed else reason)
 
 
@@ -1230,22 +1262,22 @@ Rules for trending search terms:
         trending_prompt_block = ""
 
     deep_prompt = f"""You are a senior investigative news editor writing a comprehensive deep-dive report for US and UK readers in clear, plain English.
-You have been provided with a SOURCE PACK containing verified reports from multiple news outlets.
+You have been provided with a SOURCE PACK containing verified reports from multiple news outlets covering the SAME event.
 
 STRICT EDITORIAL REQUIREMENTS:
-1. WORD COUNT & NO PADDING: The article body MUST be between {DEEP_BODY_WORD_COUNT_MIN} and {DEEP_BODY_WORD_COUNT_MAX} words. However, if the SOURCE PACK lacks enough verified facts for {DEEP_BODY_WORD_COUNT_MIN} genuine words, NEVER pad, repeat yourself, or invent filler—return "confidence": "thin" instead.
-2. REQUIRED STRUCTURE: Organize the body using these exact Markdown headings in order:
+1. WORD COUNT & NO PADDING: The article body MUST be between {DEEP_BODY_WORD_COUNT_MIN} and {DEEP_BODY_WORD_COUNT_MAX} words. If the SOURCE PACK lacks enough verified facts for {DEEP_BODY_WORD_COUNT_MIN} genuine words, NEVER pad, repeat yourself, or invent filler—return "confidence": "thin" instead.
+2. STRUCTURE: Organize the body using these Markdown headings in order:
    ### What Happened
    ### Key Details
-   ### Background
-   ### What It Means
+   ### Background  (INCLUDE ONLY if the SOURCE PACK explicitly provides prior background/history; otherwise omit this heading)
+   ### What It Means  (INCLUDE ONLY if the SOURCE PACK explicitly states verified impacts or named analyst/company statements; otherwise omit this heading)
    ### What We Don't Know Yet
-3. STRICT GROUNDING FOR BACKGROUND & WHAT IT MEANS: Both "### Background" and "### What It Means" MUST rely ONLY on facts, timelines, numbers, and implications explicitly reported in the SOURCE PACK. Never add outside knowledge, speculation, or generic commentary.
-4. CROSS-SOURCE COMPARISON: Explicitly compare the outlets in the SOURCE PACK against each other—state clearly where the sources agree and where they differ in figures, framing, timing, or details.
-5. COMPARISON TABLE: Whenever the SOURCE PACK contains comparable data (such as product specs, pricing, benchmarks, timelines, model versions, or differing figures across outlets), include a clean Markdown comparison table (`| ... | ... |`).
+3. ZERO SPECULATION OR ASSUMPTIONS: NEVER write your own inference or speculation. Phrases like "suggests", "industry expectations", "analysts suggest", "could mean", "likely", or "may indicate" are STRICTLY FORBIDDEN unless a specific person or organization in the SOURCE PACK explicitly stated it and you attribute it to them by name.
+4. CROSS-SOURCE COMPARISON: Explicitly compare the outlets in the SOURCE PACK against each other—state clearly where the sources agree and where they differ in figures, framing, timing, or details. Only cite sources that cover this exact same event.
+5. COMPARISON TABLE (STRICT): Include a Markdown comparison table (`| ... | ... |`) ONLY when EVERY SINGLE CELL is directly verified by facts/numbers in the SOURCE PACK. NEVER invent or insert placeholder cells such as "Standard", "Not specified", "N/A", "Unknown", or "TBD". If you cannot fill every cell with verified facts from the SOURCE PACK, omit the table completely.
 6. PARAPHRASING & QUOTES: Paraphrase everything in your own words; NEVER copy sentences directly. At most ONE short direct quote (under 15 words) in quotation marks, strictly attributed to the named speaker.
 7. HEADLINE: Maximum 60 characters. Place the main subject (product, person, company, or event) first. Clear, plain English, zero clickbait.
-8. CONFIDENCE: Set confidence to "full" ONLY if at least 2 distinct outlets in the source pack agree on the core facts, the body is between {DEEP_BODY_WORD_COUNT_MIN} and {DEEP_BODY_WORD_COUNT_MAX} words without padding, and every claim is grounded in the SOURCE PACK. Otherwise set confidence to "thin".
+8. CONFIDENCE: Set confidence to "full" ONLY if at least 2 distinct outlets in the source pack agree on the core facts of this same event, the body is between {DEEP_BODY_WORD_COUNT_MIN} and {DEEP_BODY_WORD_COUNT_MAX} words without padding, and every claim and table cell is directly supported by the SOURCE PACK. Otherwise set confidence to "thin".
 9. FORBIDDEN ADJECTIVES & BUZZWORDS: Never use unsupported adjectives like 'brilliant', 'crucial', 'major', 'dominant', 'stunning', 'historic' unless directly quoting. Banned words: tier-1, neural, dossier, telemetry, high-stakes, landmark, intelligence report, synthesized.
 {trending_prompt_block}
 Fixed categories list: {fixed_categories_str}
@@ -1264,10 +1296,10 @@ Return JSON:
     "concrete fact 2 corroborated by sources",
     "concrete fact 3 corroborated by sources"
   ],
-  "body": "{DEEP_BODY_WORD_COUNT_MIN} to {DEEP_BODY_WORD_COUNT_MAX} words with exact sections (### What Happened, ### Key Details, ### Background, ### What It Means, ### What We Don't Know Yet), cross-source comparison, and a Markdown table where data exists",
+  "body": "{DEEP_BODY_WORD_COUNT_MIN} to {DEEP_BODY_WORD_COUNT_MAX} words using ### What Happened, ### Key Details, optional ### Background and ### What It Means (only if sourced), and ### What We Don't Know Yet, with zero speculation and no placeholder table cells",
   "why_it_matters": "",
   "sources_agree": true,
-  "confidence": "\"full\" only if >= 2 distinct outlets agree on core facts and body is {DEEP_BODY_WORD_COUNT_MIN}-{DEEP_BODY_WORD_COUNT_MAX} words without padding; otherwise \"thin\""
+  "confidence": "\"full\" only if >= 2 distinct outlets agree on the same event and body is {DEEP_BODY_WORD_COUNT_MIN}-{DEEP_BODY_WORD_COUNT_MAX} words without padding; otherwise \"thin\""
 }}"""
 
     if gemini_api_key:

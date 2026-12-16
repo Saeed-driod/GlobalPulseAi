@@ -83,11 +83,11 @@ def slugify(text: str) -> str:
     return slug
 
 
-def contains_sensitive_allegation(title: str, summary: str) -> bool:
-    """Checks if title or summary contains any sensitive allegation block term (whole word/phrase)."""
-    text = f"{title or ''} {summary or ''}"
+def contains_sensitive_allegation(*texts: Optional[str]) -> bool:
+    """Checks if any provided text (title, summary, article body, or source pack) contains a sensitive block term."""
+    combined = " ".join(t or "" for t in texts)
     for term in SENSITIVE_BLOCK_TERMS:
-        if re.search(r'\b' + re.escape(term) + r'\b', text, re.IGNORECASE):
+        if re.search(r'\b' + re.escape(term) + r'\b', combined, re.IGNORECASE):
             return True
     return False
 
@@ -467,6 +467,11 @@ def run_full_automation_pipeline(limit: int = 1, db: Optional[Session] = None, v
                     )
                     continue
 
+                if contains_sensitive_allegation(*(f"{s.get('title', '')} {s.get('text', '')}" for s in source_pack)):
+                    print(f"[Deep Research] Quality Gate: Source pack for '{item['raw_title'][:50]}' matched sensitive block term. Skipping before Gemini.")
+                    record_rejected_story(item.get("source_url"), item.get("raw_title", ""), reason="sensitive_source_pack")
+                    continue
+
                 deep_stories_run_count += 1
                 deep_stories_tried += 1
                 is_deep = True
@@ -545,8 +550,13 @@ def run_full_automation_pipeline(limit: int = 1, db: Optional[Session] = None, v
                         record_rejected_story(item.get("source_url"), item.get("raw_title", ""), reason=f"category={ai_data['category']}")
                     continue
 
-                # Quality Gate 2b: Check sensitive allegation terms
-                if contains_sensitive_allegation(ai_data.get("title", ""), ai_data.get("summary", "")):
+                # Quality Gate 2b: Check sensitive allegation terms across full generated article
+                if contains_sensitive_allegation(
+                    ai_data.get("title", ""),
+                    ai_data.get("meta_description", ""),
+                    ai_data.get("summary", ""),
+                    ai_data.get("content", ""),
+                ):
                     reason = "sensitive_allegation"
                     if is_deep:
                         deep_reasons.append(reason)
