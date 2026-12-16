@@ -151,15 +151,19 @@ def start_scheduler() -> BackgroundScheduler:
     # Kick off the first automated story 20 seconds after server boot, then recurringly every 15 minutes
     initial_run_time = datetime.now(timezone.utc) + timedelta(seconds=20)
 
-    scheduler.add_job(
-        scheduled_pipeline_job,
-        trigger=trigger,
-        next_run_time=initial_run_time,
-        id="master_news_video_youtube_pipeline",
-        name="GlobalPulse AI 24/7 Master News & YouTube Pipeline",
-        replace_existing=True,
-        max_instances=1,  # Prevent overlapping executions
-    )
+    auto_publish_enabled = os.getenv("AUTO_ARTICLE_PUBLISHING_ENABLED", "false").lower() in ("true", "1", "yes")
+    if auto_publish_enabled:
+        scheduler.add_job(
+            scheduled_pipeline_job,
+            trigger=trigger,
+            next_run_time=initial_run_time,
+            id="master_news_video_youtube_pipeline",
+            name="GlobalPulse AI 24/7 Master News & YouTube Pipeline",
+            replace_existing=True,
+            max_instances=1,  # Prevent overlapping executions
+        )
+    else:
+        print("[Scheduler] Auto-publishing job 'master_news_video_youtube_pipeline' is DISABLED (AUTO_ARTICLE_PUBLISHING_ENABLED=false).")
 
     # Register automatic video retention cleanup: runs every 6 hours, plus 1 run ~2 minutes after startup
     cleanup_initial_run = datetime.now(timezone.utc) + timedelta(minutes=2)
