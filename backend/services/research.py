@@ -15,7 +15,7 @@ import urllib.robotparser
 import urllib.error
 import html
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, List, Optional, Tuple
 
 try:
@@ -325,8 +325,8 @@ def score_story_similarity(
 ) -> int:
     """
     Scores how likely other_title is reporting on the exact same event as candidate_title.
-    Sharing only a company/brand name is NOT sufficient; requires >= 2 event-specific shared words
-    in the title, OR >= 1 event-specific shared word in the title plus >= 4 in title+summary.
+    Title-only matching: sharing only a company/brand name is NOT sufficient;
+    requires >= 2 event-specific shared words in the title.
     """
     cand_lower = candidate_title.lower()
     other_lower = other_title.lower()
@@ -341,19 +341,12 @@ def score_story_similarity(
     event_shared_words = shared_words - GENERIC_ENTITY_AND_FILLER_WORDS
     jaccard = len(shared_words) / max(1, len(cand_words | other_words))
 
-    title_match = (len(event_shared_words) >= 2) and not (len(event_shared_words) == 2 and jaccard < 0.20)
-
-    combined_event_shared = event_shared_words
-    if not title_match and len(event_shared_words) >= 1 and candidate_summary and other_summary:
-        c_all = set(re.findall(r'\b[a-zA-Z0-9]{3,}\b', f"{cand_lower} {candidate_summary.lower()}")) - STOPWORDS
-        o_all = set(re.findall(r'\b[a-zA-Z0-9]{3,}\b', f"{other_lower} {other_summary.lower()}")) - STOPWORDS
-        combined_event_shared = (c_all & o_all) - GENERIC_ENTITY_AND_FILLER_WORDS
-        if len(combined_event_shared) < 4:
-            return 0
-    elif not title_match:
+    if len(event_shared_words) < 2:
+        return 0
+    if len(event_shared_words) == 2 and jaccard < 0.20:
         return 0
 
-    score = len(combined_event_shared) * 4 + len(shared_words) * 2
+    score = len(event_shared_words) * 4 + len(shared_words) * 2
 
     # Proper noun overlap bonus (excluding generic company names)
     cand_nouns = {w for w in extract_proper_nouns(candidate_title) if w.lower() not in GENERIC_ENTITY_AND_FILLER_WORDS}
@@ -367,6 +360,27 @@ def score_story_similarity(
     return score
 
 
+def _resolve_item_date_and_freshness(item: Dict[str, Any], max_age_hours: int = 48) -> Tuple[bool, str]:
+    """
+    Returns (is_fresh, formatted_date) from item's actual RSS published_at.
+    - If published_at is older than max_age_hours (48h), returns (False, "").
+    - If published_at is missing or unparseable, returns (True, "") without guessing today's date.
+    """
+    raw_pub = item.get("published_at")
+    if not raw_pub or not isinstance(raw_pub, str):
+        return True, ""
+    try:
+        dt = datetime.fromisoformat(raw_pub.strip().replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        dt_utc = dt.astimezone(timezone.utc)
+        if dt_utc < datetime.now(timezone.utc) - timedelta(hours=max_age_hours):
+            return False, ""
+        return True, dt_utc.strftime("%d %b %Y")
+    except Exception:
+        return True, ""
+
+
 def build_source_pack(
     candidate: Dict[str, Any],
     all_raw_items: List[Dict[str, Any]],
@@ -374,16 +388,20 @@ def build_source_pack(
 ) -> List[Dict[str, Any]]:
     """
     Builds a multi-source pack for deep research:
-    1. Fetches full text of the candidate's own page.
-    2. Finds up to 2 other items in all_raw_items covering the same event.
+    1. Checks candidate freshness (<= 48h) and fetches full text of the candidate's own page.
+    2. Finds up to 2 other items (<= 48h) in all_raw_items covering the same event.
     3. Fetches their full text.
-    4. Returns list of {outlet, url, title, text, date}.
+    4. Returns list of {outlet, url, title, text, date} with actual RSS published date (or "" if absent).
     """
     cand_url = candidate.get("source_url") or candidate.get("url") or ""
     cand_title = candidate.get("raw_title") or candidate.get("title") or ""
     cand_outlet = candidate.get("source_name") or "Primary Source"
 
     if not cand_url:
+        return []
+
+    cand_fresh, cand_date = _resolve_item_date_and_freshness(candidate, max_age_hours=48)
+    if not cand_fresh:
         return []
 
     # 1. Fetch candidate full text
@@ -397,12 +415,12 @@ def build_source_pack(
             "url": cand_url,
             "title": cand_title,
             "text": cand_text[:2500],
-            "date": datetime.now(timezone.utc).strftime("%d %b %Y")
+            "date": cand_date,
         }
     ]
 
     # 2. Find up to 2 other items in all_raw_items about the same event
-    matched_candidates: List[Tuple[int, Dict[str, Any]]] = []
+    matched_candidates: List[Tuple[int, Dict[str, Any], str]] = []
     active_trending = trending_terms or []
 
     candidate_netloc = urllib.parse.urlparse(cand_url).netloc.lower()
@@ -417,21 +435,23 @@ def build_source_pack(
         if i_netloc and i_netloc == candidate_netloc:
             continue
 
+        i_fresh, i_date = _resolve_item_date_and_freshness(item, max_age_hours=48)
+        if not i_fresh:
+            continue
+
         score = score_story_similarity(
             cand_title,
             i_title,
             active_trending,
-            candidate_summary=candidate.get("raw_summary") or "",
-            other_summary=item.get("raw_summary") or "",
         )
         if score >= 8:
-            matched_candidates.append((score, item))
+            matched_candidates.append((score, item, i_date))
 
     # Sort best matches first
     matched_candidates.sort(key=lambda x: x[0], reverse=True)
 
     # 3. Fetch up to 2 other matched items
-    for _, other_item in matched_candidates:
+    for _, other_item, other_date in matched_candidates:
         if len(source_pack) >= 3:
             break
         other_url = other_item.get("source_url") or other_item.get("url") or ""
@@ -447,7 +467,7 @@ def build_source_pack(
                 "url": other_url,
                 "title": other_title,
                 "text": other_text[:2500],
-                "date": datetime.now(timezone.utc).strftime("%d %b %Y")
+                "date": other_date,
             })
 
     return source_pack

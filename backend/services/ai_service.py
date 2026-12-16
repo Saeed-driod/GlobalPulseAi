@@ -650,6 +650,11 @@ def call_gemini_api(prompt: str, api_key: str) -> Tuple[str, Optional[str]]:
 def parse_and_format_article_json(data: Dict[str, Any], raw_title: str, source_name: str, source_url: str, suggested_category: str, raw_image_url: Optional[str] = None) -> Dict[str, Any]:
     """Helper to format and clean generated article dictionary."""
     headline = sanitize_banned_phrases(data.get("headline", raw_title).strip())
+    headline = re.sub(
+        r"^(?:\d{1,2}\s+[A-Za-z]{3,9}|[A-Za-z]{3,9}\s+\d{1,2})(?:,?\s+\d{4})?\s*[:\-–]\s*",
+        "",
+        headline,
+    ).strip()
     if len(headline) > HEADLINE_MAX_LENGTH:
         truncated = headline[:HEADLINE_MAX_LENGTH]
         headline = truncated.rsplit(" ", 1)[0].rstrip() if " " in truncated else truncated
@@ -984,14 +989,16 @@ def _build_clickable_sources_section(source_pack: List[Dict[str, Any]]) -> str:
         seen_urls.add(url)
         outlet = (s.get("outlet") or "Primary Source").strip()
         title = (s.get("title") or outlet).strip().replace("[", "(").replace("]", ")")
-        date_str = (s.get("date") or "Recent").strip()
-        lines.append(f"- [{outlet}: {title} ({date_str})]({url})")
+        date_str = (s.get("date") or "").strip()
+        date_part = f" ({date_str})" if date_str else ""
+        lines.append(f"- [{outlet}: {title}{date_part}]({url})")
     if len(lines) == 2:
         # Fallback if no valid article URL was present
         for s in source_pack:
             outlet = (s.get("outlet") or "Wire").strip()
-            date_str = (s.get("date") or "Recent").strip()
-            lines.append(f"- {outlet} ({date_str})")
+            date_str = (s.get("date") or "").strip()
+            date_part = f" ({date_str})" if date_str else ""
+            lines.append(f"- {outlet}{date_part}")
     return "\n".join(lines)
 
 
@@ -1010,6 +1017,11 @@ def parse_and_format_deep_json(
 ) -> Dict[str, Any]:
     """Helper to format and clean generated deep research article dictionary."""
     headline = sanitize_banned_phrases(data.get("headline", raw_title).strip())
+    headline = re.sub(
+        r"^(?:\d{1,2}\s+[A-Za-z]{3,9}|[A-Za-z]{3,9}\s+\d{1,2})(?:,?\s+\d{4})?\s*[:\-–]\s*",
+        "",
+        headline,
+    ).strip()
     if len(headline) > HEADLINE_MAX_LENGTH:
         truncated = headline[:HEADLINE_MAX_LENGTH]
         headline = truncated.rsplit(" ", 1)[0].rstrip() if " " in truncated else truncated
@@ -1152,22 +1164,26 @@ Body:
 \"\"\"{content}\"\"\"
 
 AUDIT CRITERIA (ALL MUST PASS):
-1. same_event_only: Do the sources used in the article cover the EXACT same news event (not two unrelated stories that merely mention the same company)?
-2. claims_and_table_match_sources: For EVERY factual claim, number, date, quote, Background statement, What It Means statement, AND EVERY SINGLE CELL in any Markdown table, can you quote the exact supporting sentence from the SOURCE PACK? If ANY claim or table cell is missing from the SOURCE PACK, fail!
-3. no_unattributed_speculation: Does the article avoid phrases like "suggests", "industry expectations", "analysts suggest", "could mean", or "likely" unless a named person/organization in the SOURCE PACK explicitly said it and is attributed by name?
-4. multi_source_synthesis: Does the article genuinely synthesize >= 2 distinct outlets from the SOURCE PACK rather than rewriting a single source?
+1. single_event_only: Does the article cover strictly ONE single news event from start to finish (NOT combining two different companies' separate announcements or unrelated stories that merely share a company name)?
+2. same_event_only: Do all cited sources in the article cover that EXACT same single event?
+3. dates_match_sources: Does EVERY date mentioned in the headline, body, and Sources match the actual published/reported dates in the SOURCE PACK (no guessed dates, no leading date prefix on headline)?
+4. claims_and_table_match_sources: For EVERY factual claim, number, date, quote, Background statement, What It Means statement, AND EVERY SINGLE CELL in any Markdown table, can you quote the exact supporting sentence from the SOURCE PACK? If ANY claim or table cell is missing from the SOURCE PACK, fail!
+5. no_unattributed_speculation: Does the article avoid phrases like "suggests", "industry expectations", "analysts suggest", "could mean", or "likely" unless a named person/organization in the SOURCE PACK explicitly said it and is attributed by name?
+6. multi_source_synthesis: Does the article genuinely synthesize >= 2 distinct outlets from the SOURCE PACK rather than rewriting a single source?
 
 Return JSON ONLY:
 {{
+  "single_event_only": true or false,
   "same_event_only": true or false,
+  "dates_match_sources": true or false,
   "claims_and_table_match_sources": true or false,
   "no_unattributed_speculation": true or false,
   "multi_source_synthesis": true or false,
   "evidence": [
     {{"claim_or_table_cell": "key claim or table cell", "source_sentence": "verbatim sentence from SOURCE PACK"}}
   ],
-  "unsupported": ["any claim, table cell, or unattributed speculation without an exact source sentence"],
-  "passed": true ONLY if ALL FOUR booleans above are true AND unsupported is empty, otherwise false
+  "unsupported": ["any claim, table cell, unverified date, mixed event, or unattributed speculation without an exact source sentence"],
+  "passed": true ONLY if ALL SIX booleans above are true AND unsupported is empty, otherwise false
 }}"""
 
     raw_resp, err = call_gemini_api(verify_prompt, api_key)
@@ -1180,12 +1196,23 @@ Return JSON ONLY:
     except Exception:
         return False, "Second Gemini check returned invalid JSON"
 
+    single_ok = bool(vdata.get("single_event_only"))
     same_ok = bool(vdata.get("same_event_only"))
+    dates_ok = bool(vdata.get("dates_match_sources"))
     claims_ok = bool(vdata.get("claims_and_table_match_sources"))
     spec_ok = bool(vdata.get("no_unattributed_speculation"))
     multi_ok = bool(vdata.get("multi_source_synthesis"))
     unsupported = vdata.get("unsupported") or []
-    passed = bool(vdata.get("passed")) and same_ok and claims_ok and spec_ok and multi_ok and len(unsupported) == 0
+    passed = (
+        bool(vdata.get("passed"))
+        and single_ok
+        and same_ok
+        and dates_ok
+        and claims_ok
+        and spec_ok
+        and multi_ok
+        and len(unsupported) == 0
+    )
     reason = "; ".join(str(x) for x in unsupported[:3]) if unsupported else "Failed second Gemini audit"
     return passed, ("" if passed else reason)
 
@@ -1217,14 +1244,17 @@ def process_deep_research_news(
     unique_outlets = list(dict.fromkeys(outlets))
     outlets_str = ", ".join(unique_outlets)[:140]
     main_url = source_pack[0].get("url", "") if source_pack else ""
-    sources_items = [f"{s.get('outlet', 'Wire')} ({s.get('date', 'Recent')})" for s in source_pack]
+    sources_items = [
+        f"{s.get('outlet', 'Wire')} ({s.get('date')})" if s.get("date") else f"{s.get('outlet', 'Wire')}"
+        for s in source_pack
+    ]
     default_sources_line = f"Sources: {', '.join(sources_items)}."
 
     # Build combined texts
     combined_sources_str = "\n\n".join([
         f"=== SOURCE {idx+1}: {s.get('outlet', 'Wire')} ({s.get('url', '')}) ===\n"
         f"Title: {s.get('title', '')}\n"
-        f"Date: {s.get('date', 'Recent')}\n"
+        f"Date: {s.get('date') or 'Not specified'}\n"
         f"Text:\n{s.get('text', '')}"
         for idx, s in enumerate(source_pack)
     ])
@@ -1244,7 +1274,11 @@ def process_deep_research_news(
     trending_in_source: List[str] = []
     if active_trending:
         try:
-            trending_in_source = find_trending_terms_in_text(combined_source_text, trending_terms=active_trending, max_terms=3)
+            raw_trends = find_trending_terms_in_text(combined_source_text, trending_terms=active_trending, max_terms=3)
+            trending_in_source = [
+                t for t in raw_trends
+                if not re.match(r"^(?:\d{1,2}\s+[A-Za-z]{3,9}|[A-Za-z]{3,9}\s+\d{1,2}|\d{4})$", t.strip())
+            ]
         except Exception:
             pass
 
@@ -1266,17 +1300,17 @@ You have been provided with a SOURCE PACK containing verified reports from multi
 
 STRICT EDITORIAL REQUIREMENTS:
 1. WORD COUNT & NO PADDING: The article body MUST be between {DEEP_BODY_WORD_COUNT_MIN} and {DEEP_BODY_WORD_COUNT_MAX} words. If the SOURCE PACK lacks enough verified facts for {DEEP_BODY_WORD_COUNT_MIN} genuine words, NEVER pad, repeat yourself, or invent filler—return "confidence": "thin" instead.
-2. STRUCTURE: Organize the body using these Markdown headings in order:
+2. STRUCTURE (EXACT ORDER): Organize the body using these Markdown headings in this exact order:
    ### What Happened
    ### Key Details
    ### Background  (INCLUDE ONLY if the SOURCE PACK explicitly provides prior background/history; otherwise omit this heading)
-   ### What It Means  (INCLUDE ONLY if the SOURCE PACK explicitly states verified impacts or named analyst/company statements; otherwise omit this heading)
+   ### What It Means  (INCLUDE ONLY if the SOURCE PACK explicitly states NEW concrete implications or named analyst/company statements not already covered in What Happened or Key Details; otherwise OMIT this heading. When included, it MUST come BEFORE What We Don't Know Yet.)
    ### What We Don't Know Yet
 3. ZERO SPECULATION OR ASSUMPTIONS: NEVER write your own inference or speculation. Phrases like "suggests", "industry expectations", "analysts suggest", "could mean", "likely", or "may indicate" are STRICTLY FORBIDDEN unless a specific person or organization in the SOURCE PACK explicitly stated it and you attribute it to them by name.
-4. CROSS-SOURCE COMPARISON: Explicitly compare the outlets in the SOURCE PACK against each other—state clearly where the sources agree and where they differ in figures, framing, timing, or details. Only cite sources that cover this exact same event.
+4. SINGLE EVENT & CROSS-SOURCE COMPARISON: Write about ONE single news event only. Explicitly compare the outlets in the SOURCE PACK against each other—state clearly where the sources agree and where they differ in figures, framing, timing, or details.
 5. COMPARISON TABLE (STRICT): Include a Markdown comparison table (`| ... | ... |`) ONLY when EVERY SINGLE CELL is directly verified by facts/numbers in the SOURCE PACK. NEVER invent or insert placeholder cells such as "Standard", "Not specified", "N/A", "Unknown", or "TBD". If you cannot fill every cell with verified facts from the SOURCE PACK, omit the table completely.
 6. PARAPHRASING & QUOTES: Paraphrase everything in your own words; NEVER copy sentences directly. At most ONE short direct quote (under 15 words) in quotation marks, strictly attributed to the named speaker.
-7. HEADLINE: Maximum 60 characters. Place the main subject (product, person, company, or event) first. Clear, plain English, zero clickbait.
+7. HEADLINE: Maximum 60 characters. Place the main subject (product, person, company, or event) first. Clear, plain English, zero clickbait. NEVER start the headline with a date (e.g. "16 Dec:").
 8. CONFIDENCE: Set confidence to "full" ONLY if at least 2 distinct outlets in the source pack agree on the core facts of this same event, the body is between {DEEP_BODY_WORD_COUNT_MIN} and {DEEP_BODY_WORD_COUNT_MAX} words without padding, and every claim and table cell is directly supported by the SOURCE PACK. Otherwise set confidence to "thin".
 9. FORBIDDEN ADJECTIVES & BUZZWORDS: Never use unsupported adjectives like 'brilliant', 'crucial', 'major', 'dominant', 'stunning', 'historic' unless directly quoting. Banned words: tier-1, neural, dossier, telemetry, high-stakes, landmark, intelligence report, synthesized.
 {trending_prompt_block}

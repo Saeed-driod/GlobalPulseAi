@@ -1,8 +1,40 @@
 import re
 import html
 import random
+import calendar
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import List, Dict, Any, Optional
 import feedparser
+
+
+def _extract_entry_published_iso(entry: Any) -> Optional[str]:
+    """Return UTC ISO-8601 published timestamp from RSS entry, or None if unavailable."""
+    for attr in ("published_parsed", "updated_parsed"):
+        tm = entry.get(attr) if isinstance(entry, dict) else getattr(entry, attr, None)
+        if tm:
+            try:
+                ts = calendar.timegm(tm)
+                return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
+            except Exception:
+                pass
+    for attr in ("published", "updated", "pubDate"):
+        raw = entry.get(attr) if isinstance(entry, dict) else getattr(entry, attr, None)
+        if raw and isinstance(raw, str):
+            try:
+                dt = parsedate_to_datetime(raw.strip())
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                return dt.astimezone(timezone.utc).isoformat()
+            except Exception:
+                try:
+                    dt = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+                    if dt.tzinfo is None:
+                        dt = dt.replace(tzinfo=timezone.utc)
+                    return dt.astimezone(timezone.utc).isoformat()
+                except Exception:
+                    pass
+    return None
 
 try:
     from .image_resolver import resolve_article_image
@@ -223,6 +255,7 @@ def fetch_breaking_rss_news(
                     "source_url": link,
                     "suggested_category": item_category,
                     "raw_image_url": resolved_img,
+                    "published_at": _extract_entry_published_iso(entry),
                 })
 
                 feed_extracted += 1
