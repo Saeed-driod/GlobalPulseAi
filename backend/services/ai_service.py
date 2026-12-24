@@ -1035,6 +1035,7 @@ def parse_and_format_deep_json(
 
     raw_body = sanitize_banned_phrases(data.get("body", "").strip())
     main_body = _strip_trailing_sources(raw_body)
+    main_body = _prune_and_order_sections(main_body)
     why_it_matters = sanitize_banned_phrases(data.get("why_it_matters", "").strip())
 
     outlets = [s.get("outlet", "Primary Source").strip() for s in source_pack if s.get("outlet")]
@@ -1110,6 +1111,87 @@ def parse_and_format_deep_json(
         "word_count": body_words,
         "second_check_passed": False,
     }
+
+
+_SECTION_HEADINGS = [
+    "### What Happened",
+    "### Key Details",
+    "### Background",
+    "### What It Means",
+    "### What We Don't Know Yet",
+]
+
+_SECTION_STOPWORDS = {
+    "the", "and", "for", "that", "with", "from", "this", "says", "said", "over",
+    "after", "into", "about", "new", "how", "what", "why", "who", "when", "where",
+    "will", "are", "was", "were", "has", "have", "had", "been", "amid", "its",
+    "their", "than", "more", "most", "some", "such", "could", "would", "should",
+    "report", "reports", "reported", "according", "announced", "announces",
+    "according", "says", "said", "week", "months", "today", "yesterday",
+}
+
+
+def _section_words(text: str) -> set:
+    """Return meaningful words of a section for overlap comparison."""
+    words = re.findall(r"[a-z0-9]{3,}", (text or "").lower())
+    return {w for w in words if w not in _SECTION_STOPWORDS}
+
+
+def _section_is_redundant(section_text: str, baseline_text: str, threshold: float = 0.72) -> bool:
+    """Return True if most words of section_text already appear in baseline_text."""
+    sec_words = _section_words(section_text)
+    if not sec_words:
+        return True
+    oth_words = _section_words(baseline_text)
+    if not oth_words:
+        return False
+    overlap = len(sec_words & oth_words)
+    return (overlap / len(sec_words)) >= threshold
+
+
+def _prune_and_order_sections(main_body: str) -> str:
+    """Keep only sourced sections, ordered canonically. Background & What It Means only if they add new info."""
+    sections: Dict[str, str] = {}
+    current: Optional[str] = None
+    current_lines: List[str] = []
+
+    for line in main_body.splitlines():
+        stripped = line.strip()
+        matched_hd = None
+        for hd in _SECTION_HEADINGS:
+            if re.match(r"^###?\s+" + re.escape(hd.lstrip("# ").strip()), stripped, re.IGNORECASE):
+                matched_hd = hd
+                break
+        if matched_hd:
+            if current is not None:
+                sections[current] = "\n".join(current_lines).strip()
+            current = matched_hd
+            current_lines = [line]
+        else:
+            if current is not None:
+                current_lines.append(line)
+    if current is not None:
+        sections[current] = "\n".join(current_lines).strip()
+
+    baseline_parts = []
+    for k in ["### What Happened", "### Key Details", "### What We Don't Know Yet"]:
+        if k in sections and sections[k]:
+            baseline_parts.append(sections[k])
+    baseline = " ".join(baseline_parts)
+
+    ordered = []
+    for hd in _SECTION_HEADINGS:
+        if hd not in sections:
+            continue
+        text = sections[hd]
+        if not text.strip():
+            continue
+        if hd in ("### Background", "### What It Means"):
+            if baseline and _section_is_redundant(text, baseline):
+                continue
+        ordered.append(text.strip())
+
+    return "\n\n".join(ordered)
 
 
 def _has_placeholder_table_cells(markdown_text: str) -> Optional[str]:
@@ -1225,14 +1307,14 @@ def process_deep_research_news(
     trending_terms: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """
-    Synthesizes a multi-source deep research article (300-700 words) using a source pack.
+    Synthesizes a multi-source deep research article ({DEEP_BODY_WORD_COUNT_MIN}-{DEEP_BODY_WORD_COUNT_MAX} words) using a source pack.
     Complies with strict editorial requirements:
-    - 300 to 700 words in plain English with short sections (### What Happened / ### Key Details / ### What We Don't Know Yet).
+    - Natural journalistic style for US and UK readers: clear paragraphs, short sentences, practical detail.
     - Paraphrases in own words, max 1 short quote (<15 words).
     - When sources disagree or are silent, says so explicitly.
     - Headline max 60 characters with main subject first.
     - Ends with 'Sources:' line listing outlets and dates.
-    - Confidence 'full' only when at least 2 sources agree on core facts and words >= 300.
+    - Confidence 'full' only when at least 2 sources agree on core facts and words >= {DEEP_BODY_WORD_COUNT_MIN}.
     - Verifies all numbers, dates, scores against COMBINED source text.
     - Source field names all outlets used and links to main one.
     - Uses existing Gemini model list, pacing, and cooldown.
@@ -1295,25 +1377,35 @@ Rules for trending search terms:
     else:
         trending_prompt_block = ""
 
-    deep_prompt = f"""You are a senior investigative news editor writing a comprehensive deep-dive report for US and UK readers in clear, plain English.
-You have been provided with a SOURCE PACK containing verified reports from multiple news outlets covering the SAME event.
+    deep_prompt = f"""You are a senior investigative news editor writing a comprehensive deep-dive report for US and UK readers in natural, practical English—like a knowledgeable journalist explaining a real event to curious readers.
 
-STRICT EDITORIAL REQUIREMENTS:
-1. WORD COUNT & NO PADDING: The article body MUST be between {DEEP_BODY_WORD_COUNT_MIN} and {DEEP_BODY_WORD_COUNT_MAX} words. If the SOURCE PACK lacks enough verified facts for {DEEP_BODY_WORD_COUNT_MIN} genuine words, NEVER pad, repeat yourself, or invent filler—return "confidence": "thin" instead.
-2. STRUCTURE (EXACT ORDER): Organize the body using these Markdown headings in this exact order:
-   ### What Happened
-   ### Key Details
-   ### Background  (INCLUDE ONLY if the SOURCE PACK explicitly provides prior background/history; otherwise omit this heading)
-   ### What It Means  (INCLUDE ONLY if the SOURCE PACK explicitly states NEW concrete implications or named analyst/company statements not already covered in What Happened or Key Details; otherwise OMIT this heading. When included, it MUST come BEFORE What We Don't Know Yet.)
-   ### What We Don't Know Yet
-3. ZERO SPECULATION OR ASSUMPTIONS: NEVER write your own inference or speculation. Phrases like "suggests", "industry expectations", "analysts suggest", "could mean", "likely", or "may indicate" are STRICTLY FORBIDDEN unless a specific person or organization in the SOURCE PACK explicitly stated it and you attribute it to them by name.
-4. SINGLE EVENT & CROSS-SOURCE COMPARISON: Write about ONE single news event only. Explicitly compare the outlets in the SOURCE PACK against each other—state clearly where the sources agree and where they differ in figures, framing, timing, or details.
-5. COMPARISON TABLE (STRICT): Include a Markdown comparison table (`| ... | ... |`) ONLY when EVERY SINGLE CELL is directly verified by facts/numbers in the SOURCE PACK. NEVER invent or insert placeholder cells such as "Standard", "Not specified", "N/A", "Unknown", or "TBD". If you cannot fill every cell with verified facts from the SOURCE PACK, omit the table completely.
-6. PARAPHRASING & QUOTES: Paraphrase everything in your own words; NEVER copy sentences directly. At most ONE short direct quote (under 15 words) in quotation marks, strictly attributed to the named speaker.
-7. HEADLINE: Maximum 60 characters. Place the main subject (product, person, company, or event) first. Clear, plain English, zero clickbait. NEVER start the headline with a date (e.g. "16 Dec:").
-8. CONFIDENCE: Set confidence to "full" ONLY if at least 2 distinct outlets in the source pack agree on the core facts of this same event, the body is between {DEEP_BODY_WORD_COUNT_MIN} and {DEEP_BODY_WORD_COUNT_MAX} words without padding, and every claim and table cell is directly supported by the SOURCE PACK. Otherwise set confidence to "thin".
-9. FORBIDDEN ADJECTIVES & BUZZWORDS: Never use unsupported adjectives like 'brilliant', 'crucial', 'major', 'dominant', 'stunning', 'historic' unless directly quoting. Banned words: tier-1, neural, dossier, telemetry, high-stakes, landmark, intelligence report, synthesized.
+DEEP RESEARCH GOAL: Provide a clear, well-sourced account of a single news event across 2+ independent news outlets, written in plain storytelling style. Never invent facts, dates, scores, or speculate beyond what the source documents actually state.
+
+WORD COUNT & NO PADDING: The article body MUST be between {DEEP_BODY_WORD_COUNT_MIN} and {DEEP_BODY_WORD_COUNT_MAX} words. If the SOURCE PACK lacks enough verified facts for at least {DEEP_BODY_WORD_COUNT_MIN} genuine words, NEVER pad, repeat yourself, or invent filler—return "confidence": "thin" instead.
+
+STRUCTURE (EXACT ORDER, omit unsourced sections):
+- ### What Happened: A concise narrative of the event itself (only what the sources actually report). Omit entirely if the source pack has no explicit event narrative.
+- ### Key Details: The who-what-when-where specifics from each source (only facts all sources can corroborate or clearly distinguish). Omit entirely if insufficient sourced details exist.
+- ### Background  (INCLUDE ONLY if the SOURCE PACK explicitly provides prior background/history; otherwise OMIT this heading completely). When included: only documented prior context, never invented or imagined.
+- ### What It Means  (INCLUDE ONLY if the SOURCE PACK explicitly states NEW concrete implications or named analyst/company statements not already covered in What Happened or Key Details; otherwise OMIT this heading). When included: it MUST come BEFORE What We Don't Know Yet.
+- ### What We Don't Know Yet: Documented uncertainties, unanswered questions, or limits of what the sources can confirm. Only what is legitimately unknown from the source material.
+
+ZERO SPECULATION OR ASSUMPTIONS: NEVER write your own inference or speculation. Phrases like "suggests", "industry expectations", "analysts suggest", "could mean", "likely", or "may indicate" are STRICTLY FORBIDDEN unless a specific person or organization in the SOURCE PACK explicitly stated it and you attribute it to them by name.
+
+SINGLE EVENT & CROSS-SOURCE COMPARISON: Write about ONE single news event only. Explicitly compare the outlets in the SOURCE PACK against each other—state clearly where the sources agree and where they differ in figures, framing, timing, or details. Each source's version must be identifiable.
+
+COMPARISON TABLE (STRICT): Include a Markdown comparison table (`| ... | ... |`) ONLY when EVERY SINGLE CELL is directly verified by facts/numbers in the SOURCE PACK. NEVER invent or insert placeholder cells such as "Standard", "Not specified", "N/A", "Unknown", "TBD", or "-". If you cannot fill every cell with verified facts from the SOURCE PACK, omit the table completely.
+
+PARAPHRASING & QUOTES: Paraphrase everything in your own words; NEVER copy sentences directly. At most ONE short direct quote (under 15 words) in quotation marks, strictly attributed to the named speaker. No "According to" filler without a named source.
+
+HEADLINE: Maximum 60 characters. Place the main subject (product, person, company, or event) first. Clear, plain English, zero clickbait. NEVER start the headline with a date (e.g. "16 Dec:"). Write in the natural style of a journalist covering the story.
+
+CONFIDENCE: Set confidence to "full" ONLY if at least 2 distinct outlets in the source pack agree on the core facts of this same event, the body is between {DEEP_BODY_WORD_COUNT_MIN} and {DEEP_BODY_WORD_COUNT_MAX} words without padding, and every claim and table cell is directly supported by the SOURCE PACK. Otherwise set confidence to "thin".
+
+FORBIDDEN ADJECTIVES & BUZZWORDS: Never use unsupported adjectives like 'brilliant', 'crucial', 'major', 'dominant', 'stunning', 'historic' unless directly quoting. Banned words: tier-1, neural, dossier, telemetry, high-stakes, landmark, intelligence report, synthesized.
+
 {trending_prompt_block}
+
 Fixed categories list: {fixed_categories_str}
 Select the single most accurate category for this story from the fixed list.
 
