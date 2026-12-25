@@ -1150,10 +1150,14 @@ def _section_is_redundant(section_text: str, baseline_text: str, threshold: floa
 
 
 def _prune_and_order_sections(main_body: str) -> str:
-    """Keep only sourced sections, ordered canonically. Background & What It Means only if they add new info."""
+    """Keep preamble (intro above the first heading) plus sourced sections, ordered canonically.
+    Background & What It Means only if they add new info.
+    If no recognized section heading exists, return the original body unchanged."""
     sections: Dict[str, str] = {}
+    preamble_lines: List[str] = []
     current: Optional[str] = None
     current_lines: List[str] = []
+    seen_any_heading = False
 
     for line in main_body.splitlines():
         stripped = line.strip()
@@ -1167,11 +1171,18 @@ def _prune_and_order_sections(main_body: str) -> str:
                 sections[current] = "\n".join(current_lines).strip()
             current = matched_hd
             current_lines = [line]
+            seen_any_heading = True
         else:
             if current is not None:
                 current_lines.append(line)
+            elif not seen_any_heading:
+                preamble_lines.append(line)
     if current is not None:
         sections[current] = "\n".join(current_lines).strip()
+
+    # No recognized section heading: return original body unchanged
+    if not seen_any_heading:
+        return main_body
 
     baseline_parts = []
     for k in ["### What Happened", "### Key Details", "### What We Don't Know Yet"]:
@@ -1191,7 +1202,13 @@ def _prune_and_order_sections(main_body: str) -> str:
                 continue
         ordered.append(text.strip())
 
-    return "\n\n".join(ordered)
+    result = "\n\n".join(ordered)
+    preamble = "\n".join(preamble_lines).strip()
+    if preamble:
+        if result:
+            return preamble + "\n\n" + result
+        return preamble
+    return result
 
 
 def _has_placeholder_table_cells(markdown_text: str) -> Optional[str]:
