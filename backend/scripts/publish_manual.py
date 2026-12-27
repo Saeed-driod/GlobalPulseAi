@@ -1122,6 +1122,94 @@ AI companies release new models quickly, and the old ones do not stay around for
 - [FourWeekMBA: OpenAI shuts off GPT-5, o3 and 4 other API models on Dec. 11](https://fourweekmba.com/ai-openai-shuts-off-gpt-5-o3-and-4-other-api-models-on-dec-11/)
 - [AI Tools Recap: AI News, 11 December 2026](https://aitoolsrecap.com/Blog/ai-news-december-11-2026)""",
     },
+    {
+        "slug": "public-domain-day-2027-what-enters-january-1",
+        "title": "Public Domain 2027: Dracula, Frankenstein and More",
+        "category": "Entertainment",
+        "meta_description": (
+            "Dracula, Frankenstein, Nancy Drew books and As Time Goes By enter the US public domain on 1 January 2027. See what you can use and what stays protected."
+        ),
+        "summary": (
+            "• Works from 1931 and sound recordings from 1926 become free to use in the United States on 1 January 2027.\n"
+            "• The list includes the films Dracula, Frankenstein and City Lights, plus Pluto and Babar.\n"
+            "• Only the original versions are free, and other countries follow different rules."
+        ),
+        "image_url": "https://theglobalpulseai.com/articles/public-domain-2027.png",
+        "content": """On 1 January 2027, a new batch of books, films, songs and artworks enters the public domain in the United States. That means anyone there can copy, share and adapt them without asking permission or paying a copyright fee. The new arrivals are works from 1931 and sound recordings from 1926, according to [Duke University's Center for the Study of the Public Domain](https://cspd.law.duke.edu/publicdomainday/2027).
+
+Films
+
+The best known names are horror classics: Dracula with Bela Lugosi and Frankenstein with Boris Karloff. The novels behind them were already free. What is new is the material the 1931 films added.
+
+Also on the list:
+
+City Lights, starring Charlie Chaplin
+Fritz Lang's M
+The Public Enemy
+Dr. Jekyll and Mr. Hyde
+Monkey Business, with the Marx Brothers
+A dozen Mickey Mouse shorts, including The Moose Hunt, where the dog is first called Pluto
+
+Books and characters
+
+The Good Earth by Pearl S. Buck
+The Waves by Virginia Woolf
+Sanctuary by William Faulkner
+The Glass Key by Dashiell Hammett
+The Sittaford Mystery by Agatha Christie
+The Joy of Cooking, first edition
+Two Nancy Drew books: The Secret at Shadow Ranch and The Secret of Red Gate Farm
+Histoire de Babar, which introduced Babar the elephant
+The literary version of The Shadow also joins them.
+
+Music and art
+
+Songs include As Time Goes By, All of Me, Mood Indigo, Minnie the Moocher and Goodnight, Sweetheart.
+
+Among the artworks is Salvador Dalí's The Persistence of Memory, the painting with the melting clocks.
+
+What you still cannot use
+
+This is where people can get into trouble.
+
+You can use (in the US)
+
+Still protected or restricted
+
+The original 1931 Frankenstein film
+New material in later sequels and remakes
+The words and music of a 1931 song
+Later recordings of that song
+The 1931 version of a book
+New translations and added material
+An early version of a character
+Later additions, and possibly trademarks
+
+Songs need extra care. The composition and the recording have separate copyrights. You could record your own version of As Time Goes By, but that does not make someone else's recording of it free.
+
+Donald Duck fans will have to wait. The familiar Donald does not enter until 2030, according to the Duke center.
+
+Outside the United States
+
+These dates apply to US law. Other countries count differently. The Duke center notes that The Sittaford Mystery stays under copyright in some places until 2047. If you publish or sell to readers outside the US, check the law where they are.
+
+Before you use a work
+
+Confirm that the version in front of you is the 1931 original.
+Check whether the name or character is also protected by a trademark.
+Check the rules in the countries where you will distribute it.
+For anything commercial, ask a lawyer.
+
+What we do not know yet
+
+Which studios, publishers or independent creators will release new versions of these works.
+How rights holders will respond where trademarks or later material are involved.
+
+Sources
+
+[Duke Center for the Study of the Public Domain: Public Domain Day 2027](https://cspd.law.duke.edu/publicdomainday/2027)
+[Duke Center: US copyright terms and public domain chart](https://cspd.law.duke.edu/publicdomainday/chart/)""",
+    },
 ]
 
 
